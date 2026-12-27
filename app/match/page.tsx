@@ -28,5 +28,5 @@ export async function generateMetadata({ searchParams }: { searchParams: Q }): P
 }
 export default async function Page({ searchParams }: { searchParams: Q }) {
   const q = params(await searchParams);
-  return <MatchScreen vs={q.get("vs")} link={decodeTeam(q)} />;
+  return <MatchScreen custom={q.get("custom")==="1"} captain={q.get("captain")??""} vs={q.get("vs")} link={decodeTeam(q)} />;
 }

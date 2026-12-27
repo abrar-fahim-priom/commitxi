@@ -30,7 +30,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
         title: `${c.name}${c.combined?" · Personal + work":""}, ${c.overall} ${pos} · Commit XI`,
         description: c.combined ? "Abrar’s combined GitHub activity across his personal and HubXpert accounts." : `${c.archetype}, scouted from GitHub. Sign ${c.login} to your team or take them on at penalties.`,
         path: playerPath(c.login)+look,
-        image: `/${c.login}/preview${poster}`,
+        image: `/${c.login}/preview${poster}${poster ? "&" : "?"}v=4`,
         alt: `${c.name}'s Commit XI player card`,
       }),
       alternates: { canonical: playerPath(c.login)+(edition === "0" ? "?combined=0" : "") },

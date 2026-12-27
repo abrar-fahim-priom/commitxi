@@ -13,6 +13,8 @@ import * as sound from "@/lib/game/sound";
 import { encodeTeam, readyTeam, teamRating, trim, type TeamLink } from "@/lib/game/squad";
 import { currentSave, owns, save, sign, useSave } from "@/lib/game/store";
 import type { Player, Team } from "@/lib/game/types";
+import { opponentConflict } from "@/lib/game/custom";
+import CustomMatch from "./CustomMatch";
 import Lineup from "./Lineup";
 import MatchCard from "./MatchCard";
 import MatchStage, { Controls } from "./MatchStage";
@@ -36,14 +38,15 @@ const club = (id: string | null): Rival => {
   return { team: c, whole: false, from: c.id };
 };
 
-export default function MatchScreen({ vs, link }: { vs: string | null; link: TeamLink | null }) {
+type FixtureProps={vs:string|null;link:TeamLink|null;custom?:boolean;captain?:string};
+export default function MatchScreen({ vs, link, custom, captain }: FixtureProps) {
   const s = useSave();
   if (!s) return <main className="wrap loading">Warming up&hellip;</main>;
   // Keyed so a new opponent starts from a clean slate.
-  return <Fixture key={[vs, link?.logins.join()].join("|")} vs={vs} link={link} />;
+  return <Fixture key={[vs, link?.logins.join(),custom,captain].join("|")} vs={vs} link={link} custom={custom} captain={captain} />;
 }
 
-function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
+function Fixture({ vs, link, custom, captain }: FixtureProps) {
   const s = useSave()!;
   const repo = !link && vs?.includes("/") ? repoOf(vs) : null;
   const [loan] = useState(() => loanTeam());
@@ -91,7 +94,10 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
     return () => { on = false; };
   }, [link, repo, play]);
 
-  const mine = useMemo(() => readyTeam(s), [s]);
+  const [editing,setEditing]=useState(!!custom);
+  const [picked,setPicked]=useState<Team|null>(null);
+  const savedTeam = useMemo(() => readyTeam(s), [s]);
+  const mine = picked ?? savedTeam;
   // Freeze the home side at kick-off so signing a player later cannot restart the match.
   const [frozen, setFrozen] = useState<Team | null>(null);
   // Both sides field the same number: yours, unless the opponents brought fewer.
@@ -126,7 +132,7 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
     setStage("report");
   }, [settle]);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [stage]);
+  useEffect(() => { window.scrollTo(0, 0); }, [stage, editing]);
   const kickOff = (auto: boolean) => {
     sound.startSound();
     setWatch(auto);
@@ -145,6 +151,18 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
   };
 
   if (!away) return <main className="wrap loading"><h1 className="page-title">{link ? link.name : repo}</h1><p role="status">{scouting || `Scouting ${link?.name ?? repo}…`}</p><Arrivals {...arrived} /></main>;
+
+  if (editing && rival) return <CustomMatch
+    initial={picked?.players.map(p=>p.login).join(", ") ?? (captain || savedTeam?.players.map(p=>p.login).join(", ") || "")}
+    clubName={picked?.name} customAway={rival.from==="custom" || (!!custom && !vs && !picked)}
+    source={rival.from} rival={rival.team} locked={!!link} cancel={()=>setEditing(false)}
+    onReady={(team, opponent)=>{
+      setPicked(team);
+      const preset=CLUBS.find(c=>c===opponent);
+      if (opponent !== rival.team) setRival({team:opponent,whole:!preset,from:preset?.id??"custom"});
+      setError("");setEditing(false);
+    }}
+  />;
 
   if (stage === "play")
     return <MatchStage home={home} away={away} level={SHARP[sharp]} seed={seed} watch={watch} onFull={onFull} />;
@@ -194,22 +212,27 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
       </Result>
     );
 
+  const conflict = picked && rival
+    ? opponentConflict(picked.players.map(p => p.login), rival.team, rival.whole ? "best" : "spread")
+    : "";
   return (
     <main className="match-page">
-      <FaceOff home={home} away={away} captain={mine ? s.captain : null} busy={!!scouting}>
-        <button className="btn big" onClick={() => kickOff(false)} disabled={!!scouting}>Kick off</button>
-        <button className="btn alt" onClick={() => kickOff(true)} disabled={!!scouting}>Auto-play</button>
+      <FaceOff home={home} away={away} captain={mine && !picked ? s.captain : null} busy={!!scouting}>
+        <button className="btn big" onClick={() => kickOff(false)} disabled={!!scouting || !!conflict}>Kick off</button>
+        <button className="btn alt" onClick={() => kickOff(true)} disabled={!!scouting || !!conflict}>Auto-play</button>
+        <button className="btn alt lineup-entry" disabled={!!scouting} onClick={()=>setEditing(true)}>{picked?"Edit lineups":"Pick GitHub players"}</button>
         <fieldset>
           <legend className="sr-only">How sharp are they?</legend>
           {(Object.keys(SHARP) as Sharp[]).map((k) => (
             <label key={k}><input type="radio" name="sharp" checked={sharp === k} onChange={() => setSharp(k)} />{k}</label>
           ))}
         </fieldset>
-        <p className="odds">{size} against {size}. {odds(home, away)}</p>
+        {conflict ? <p role="alert" className="odds">{conflict}</p> : <p className="odds">{size} against {size}. {odds(home, away)}</p>}
         {repo && error && <p className="odds">GitHub would not send {repoOf(repo)}, so {away.name} are here instead.</p>}
       </FaceOff>
 
       <div className="wrap below">
+        {picked && <p className="tip">Custom match · <button className="link" onClick={()=>{setPicked(null);if(!link)setRival(club(vs));}}>Return to {savedTeam?"my saved squad":"the Loan XI"}</button></p>}
         {!mine && <p className="tip">You are borrowing the Loan XI. <Link href="/squad">Build your own team</Link>: two people are enough.</p>}
         {link ? (
           <section className="opponents"><h2>{link.name} challenged you</h2><p>This is a friend&rsquo;s team. Beat them and you can take one of their players. <Link href="/match">Play somebody else</Link></p></section>

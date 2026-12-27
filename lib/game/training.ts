@@ -4,37 +4,37 @@ export const skills: Record<StatKey, [string, string, string, string]> = {
     "Speed",
     "Touchline sprint",
     "Alternate left and right to build speed. Land 30 strides in ten seconds.",
-    "Build a regular rhythm of meaningful contributions on more days.",
+    "Think of a La Liga title run. Consistency matters across the season. Try a small fix today and review a teammate’s change tomorrow.",
   ],
   sho: [
     "Finishing",
     "Top bins",
     "Shoot as the marker crosses the gold zone. Five attempts.",
-    "Publish useful projects people want to star. Stars on your own repositories carry the most weight.",
+    "Give your best project a Champions League debut. Add a working demo and a short setup guide so visitors can try it. Stars on your own repos count most.",
   ],
   pas: [
     "Passing",
     "Give and go",
     "Pass to the highlighted teammate before the lane closes.",
-    "Contribute pull requests to other projects. Followers also contribute to this score.",
+    "Play the assist. Pick an open issue in another project and submit a focused pull request with a test.",
   ],
   dri: [
     "Dribbling",
     "Slalom",
     "Cut to the indicated side before each cone. The gates get faster.",
-    "Explore a new language or maintain projects across different stacks.",
+    "Switch flanks. Try building a small tool in a new language and publish it in a public repo.",
   ],
   def: [
     "Defending",
     "Last defender",
     "Wait for the break, then block on the indicated side. Early tackles miss.",
-    "Review changes and help resolve issues. Reviews carry extra weight.",
+    "Help the team keep a clean sheet. Review an open pull request and flag a missed edge case before it reaches production.",
   ],
   phy: [
     "Physical",
     "Second wind",
     "Hold to run and release to recover. Stay in the gold band.",
-    "Keep contributing across seasons. Career volume and active years both count.",
+    "Think Premier League stamina. Maintain a project across seasons by fixing bugs, updating dependencies and supporting new contributors.",
   ],
 };
 export const clamp = (n: number) => Math.max(0, Math.min(1, n));

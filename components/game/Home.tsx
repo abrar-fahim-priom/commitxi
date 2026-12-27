@@ -132,9 +132,12 @@ export default function Home({ style }: { style: string | null }) {
       <section className="live">
         <AttractMatch />
         <div>
-          <h2>Then watch them play.</h2>
-          <p>Speed, passing and nerve come from each person&rsquo;s stats. Take control of your team, or let it run.</p>
-          <button className="btn big" onClick={() => router.push("/match")}>Play a match</button>
+          <h2>Team battle</h2>
+          <p>Pick GitHub players for both sides. Take control at kickoff or watch the match unfold.</p>
+          <div className="row">
+            <Link className="btn" href={mine ? "/match?custom=1&captain="+encodeURIComponent(who.login) : "/match?custom=1"}>Build custom teams</Link>
+            <button className="btn alt" onClick={() => router.push("/match")}>Quick match</button>
+          </div>
         </div>
       </section>
     </main>

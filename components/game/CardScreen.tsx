@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { publicEdition } from "@/lib/github/combined";
+import { PERSONAL, WORK, publicEdition } from "@/lib/github/combined";
 import {playerPath} from "@/lib/share-preview";
 import { SITE } from "@/config/site";
 import dynamic from "next/dynamic";
@@ -152,20 +152,20 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   );
 
   const lines = nameLines(c.name || c.login), longest = Math.max(...lines.map((l) => l.length));
-  const blurb = c.archetypeBlurb.charAt(0).toUpperCase() + c.archetypeBlurb.slice(1).replace(/\s*—\s*/g, ": ");
+  const madridista = [PERSONAL, WORK].includes(c.login.toLowerCase());
   return (
     <main className="scout" ref={root} style={{ "--tone": tone } as React.CSSProperties}>
       <section className="own">
         <CardScene {...scene} place={place} label={`${c.name}, ${c.overall} ${posName(c.position, style)}. Drag to turn the card, or use the Flip button.`} />
         <Reveal card={c} country={d.country} ready={!!shown} sound={sound} toggle={toggle}/>
         <div className="own-info">
-          <div className="xi-label">{c.combined?"Combined edition · Personal + work":"@"+c.login+(c.login==="abrar-fahim-priom"?" · Founder edition":"")}</div>
+          <div className="xi-label">{c.combined?"Combined edition · Personal + work":"@"+c.login+(c.login===PERSONAL?" · Founder edition":"")}{madridista && " · Madridista"}</div>
           <h1 className="hero-name" style={{ "--len": longest, "--rows": lines.length } as React.CSSProperties}>
             {lines.map((l, i) => <span key={i} style={{ animationDelay: `${0.1 + i * 0.09}s` }}>{l}{i < lines.length - 1 ? " " : ""}</span>)}
           </h1>
           <div className="own-rank hero-in">
             <strong>{c.overall}</strong>
-            <p><b>{c.archetype}, {ROLE_NAME[c.position]}</b>{blurb}.</p>
+            <p><b>{ROLE_NAME[c.position].replace(/^./, ch => ch.toUpperCase())} · {c.archetype}</b>{c.archetypeBlurb}.</p>
           </div>
           <div className="own-do hero-in">
             <a className="btn big" href="#skills">Explore stats ↓</a>

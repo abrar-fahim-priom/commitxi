@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Check, LockKeyhole, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, Check, LockKeyhole, ChevronRight, X } from "lucide-react";
 import type { Card } from "@/lib/scoring/types";
 import { cabinet, type CareerTrophy } from "@/lib/game/training";
 
@@ -187,7 +187,20 @@ export function CareerCabinet({
   card: Card;
   onInspect: () => void;
 }) {
-  const awards = cabinet(card);
+  const awards = [...cabinet(card)].sort(
+    (a, b) => Number(b.count >= b.goal) - Number(a.count >= a.goal),
+  );
+  const rack = useRef<HTMLDivElement>(null);
+  function move(direction: number) {
+    const el = rack.current;
+    if (el)
+      el.scrollBy({
+        left: direction * el.clientWidth * 0.8,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState(0);
   const trophy = awards[selected];
@@ -200,8 +213,16 @@ export function CareerCabinet({
           {awards.filter((a) => a.count >= a.goal).length} / {awards.length}{" "}
           earned
         </span>
+        <div className="shelf-controls">
+          <button aria-label="Previous trophies" onClick={() => move(-1)}>
+            <ChevronLeft />
+          </button>
+          <button aria-label="Next trophies" onClick={() => move(1)}>
+            <ChevronRight />
+          </button>
+        </div>
       </header>
-      <div className="display-case">
+      <div ref={rack} className="display-case">
         {awards.map((a, i) => {
           const earned = a.count >= a.goal;
           const Status = earned ? Check : LockKeyhole;
@@ -229,7 +250,6 @@ export function CareerCabinet({
                       ? "Locked"
                       : fmt(a.count) + " / " + a.goal}
                 </small>
-                <ChevronRight size={16} aria-hidden="true" />
               </span>
             </button>
           );

@@ -1,10 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
+import { Flame, CalendarDays, Zap, ChartNoAxesCombined } from "lucide-react";
 import { STATS, STAT_LABELS } from "@/lib/scoring/constants";
 import type { Card, StatKey } from "@/lib/scoring/types";
 import { form } from "@/lib/game/form";
 import { metric } from "@/lib/game/training";
 const fmt = (v: number) => v.toLocaleString("en");
+const contributions = (n: number) =>
+  fmt(n) + (n === 1 ? " contribution" : " contributions");
 const point = (i: number, r: number) => [
   Number((260 + r * Math.sin((i * Math.PI) / 3)).toFixed(3)),
   Number((190 - r * Math.cos((i * Math.PI) / 3)).toFixed(3)),
@@ -162,8 +165,9 @@ export function FormGuide({ card: c }: { card: Card }) {
   const [mode, set] = useState(0),
     [at, focus] = useState(-1);
   if (!data || !data.total) return null;
+  const weekdays = [1, 2, 3, 4, 5, 6, 0];
   const chart = mode
-    ? data.weekday.map((value, i) => ({ value, label: data.labels[i] }))
+    ? weekdays.map((i) => ({ value: data.weekday[i], label: data.labels[i] }))
     : data.weeks;
   const max = Math.max(1, ...chart.map((p) => p.value));
   const selected = at < 0 ? chart.findIndex((x) => x.value === max) : at;
@@ -171,38 +175,115 @@ export function FormGuide({ card: c }: { card: Card }) {
   const change = data.recent - data.before;
   return (
     <section className="chapter form-guide" id="form">
-      <div className="xi-label">Last 12 months · GitHub activity</div>
-      <h2>{data.day} is match day.</h2>
-      <p>
-        {fmt(Math.max(...data.weekday))} contributions on {data.day}s, the
-        busiest day of the week for @{c.login}.
-      </p>
+      <div className="xi-label">Season recap · Last 12 months on GitHub</div>
+      <div className="matchday">
+        <div>
+          <h2>
+            <em>{data.day}</em> is matchday.
+          </h2>
+          <p>
+            <b>{contributions(Math.max(...data.weekday))}</b> on {data.day}
+            s. That’s @{c.login}’s busiest day of the week.
+          </p>
+        </div>
+        <div>
+          <div
+            className="match-week"
+            role="group"
+            aria-label="Contributions by weekday"
+          >
+            {weekdays.map((i, index) => (
+              <button
+                key={i}
+                aria-label={
+                  data.labels[i] + ", " + contributions(data.weekday[i])
+                }
+                aria-pressed={
+                  mode === 1 ? selected === index : data.labels[i] === data.day
+                }
+                onClick={() => {
+                  set(1);
+                  focus(index);
+                }}
+              >
+                <i
+                  style={{
+                    height:
+                      Math.max(
+                        3,
+                        (data.weekday[i] / Math.max(...data.weekday)) * 72,
+                      ) + "%",
+                  }}
+                />
+                {data.labels[i].slice(0, 3)}
+              </button>
+            ))}
+          </div>
+          <div className="week-readout" aria-live="polite">
+            {mode
+              ? current.label + " · " + contributions(current.value)
+              : "Select a day to see its total"}
+          </div>
+        </div>
+      </div>
       <div className="digits">
         <div>
-          <strong>{fmt(data.longest)}</strong>days in the longest streak
+          <span>
+            <Flame />
+            Longest streak
+          </span>
+          <strong>{fmt(data.longest)}</strong>
+          <small>{data.longest === 1 ? "day" : "days"} in a row</small>
         </div>
         <div>
-          <strong>{data.mean.toFixed(1)}</strong>contributions per active day
+          <span>
+            <Zap />
+            Daily average
+          </span>
+          <strong>{data.mean.toFixed(1)}</strong>
+          <small>Contributions per active day</small>
         </div>
         <div>
-          <strong>{fmt(data.peak.count)}</strong>on {data.peak.date}, the
-          busiest day
+          <span>
+            <CalendarDays />
+            Busiest day
+          </span>
+          <strong>{fmt(data.peak.count)}</strong>
+          <small>
+            {data.peak.count === 1 ? "Contribution" : "Contributions"} on{" "}
+            {new Date(data.peak.date + "T00:00:00Z").toLocaleDateString(
+              "en-GB",
+              {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              },
+            )}
+          </small>
         </div>
         <div>
-          <strong>{fmt(data.recent)}</strong>in 28 days{" "}
-          {data.complete && (
-            <em>
-              {change > 0 ? "+" : ""}
-              {fmt(change)} vs prior 28
-            </em>
-          )}
+          <span>
+            <ChartNoAxesCombined />
+            Last 28 days
+          </span>
+          <strong>{fmt(data.recent)}</strong>
+          <small>
+            {data.recent === 1 ? "Contribution" : "Contributions"}
+            {data.complete && (
+              <em>
+                {change > 0 ? "+" : ""}
+                {fmt(change)} vs previous 28 days
+              </em>
+            )}
+          </small>
         </div>
       </div>
       <div className="form-bars">
         <div className="bar-heading">
           <span aria-live="polite">
             {mode ? "" : "Week of "}
-            {current.label} · <b>{fmt(current.value)} contributions</b>
+            {current.label} · <b>{contributions(current.value)}</b>
           </span>
           <div>
             {["Weekly", "By day"].map((x, i) => (
@@ -223,7 +304,7 @@ export function FormGuide({ card: c }: { card: Card }) {
         <div className="bars" key={mode}>
           {chart.map((d, i) => (
             <button
-              aria-label={d.label + ", " + d.value + " contributions"}
+              aria-label={d.label + ", " + contributions(d.value)}
               aria-pressed={i === selected}
               onClick={() => focus(i)}
               onFocus={() => focus(i)}

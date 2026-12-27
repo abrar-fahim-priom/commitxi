@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Card, StatKey } from "@/lib/scoring/types";
+import { ClipboardList, ChevronDown } from "lucide-react";
 import { STATS } from "@/lib/scoring/constants";
 import {
   clamp,
@@ -329,9 +330,14 @@ export default function Training({
               Celebrate ↗
             </button>
           )}
-          <details>
-            <summary>How to improve {name.toLowerCase()}</summary>
-            <p>{tip} Drills don’t affect the GitHub rating.</p>
+          <details className="coach" key={skill}>
+            <summary>
+              <ClipboardList size={19} aria-hidden="true" />
+              How to improve {name.toLowerCase()}
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <p>{tip}</p>
+            <small>Only GitHub activity changes the rating.</small>
           </details>
         </div>
       </div>

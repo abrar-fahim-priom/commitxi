@@ -114,63 +114,24 @@ function positionFromShape(shape: Stats): { position: Position; family: Family }
   return { position, family: FAMILY[position] };
 }
 
+// Playing style describes GitHub activity independently of the position.
 function archetypeFromShape(st: Stats, finish: Finish): Archetype {
   if (finish === "icon")
-    return {
-      name: "Galáctico",
-      blurb: "hall-of-fame maintainer — high and balanced, earned over years",
-    };
-  const top = [...STATS].sort((a, b) => st[b] - st[a]);
-  const peak = st[top[0]];
-  const top2 = top.slice(0, 2);
-  const has = (a: StatKey, b: StatKey) => top2.includes(a) && top2.includes(b);
-  if (top[0] === "sho" && st.def < peak - 18 && st.pas < peak - 12)
-    return {
-      name: "Poacher",
-      blurb: "one viral repo, clinical — a pure star-magnet finisher",
-    };
-  if (top[0] === "pas" && top2.includes("def"))
-    return {
-      name: "Regista",
-      blurb:
-        "deep playmaker — coordinates from the back with cross-repo PRs and reviews",
-    };
-  if (top[0] === "def" && top2.includes("pas"))
-    return {
-      name: "Libero",
-      blurb:
-        "ball-playing sweeper — a reviewer who also builds, keeping the codebase clean",
-    };
-  if (top[0] === "dri")
-    return {
-      name: "Fantasista",
-      blurb: "the magician — a polyglot working across many stacks",
-    };
-  if (has("phy", "sho"))
-    return {
-      name: "Target Man",
-      blurb: "a prolific shipper whose output lands",
-    };
-  if (has("phy", "pac") || has("pac", "dri"))
-    return {
-      name: "Mezzala",
-      blurb: "the engine — a relentless box-to-box daily-driver",
-    };
-  if (top[0] === "def")
-    return {
-      name: "Libero",
-      blurb:
-        "ball-playing sweeper — a reviewer who also builds, keeping the codebase clean",
-    };
-  if (top[0] === "sho")
-    return {
-      name: "Poacher",
-      blurb: "one viral repo, clinical — a pure star-magnet finisher",
-    };
-  return {
-    name: "Mezzala",
-    blurb: "the engine — a relentless box-to-box daily-driver",
-  };
+    return { name: "Club legend", blurb: "Years of steady contributions and strong all-round stats" };
+  const [first, second] = [...STATS].sort((a, b) => st[b] - st[a]);
+  if (first === "pas" && second === "def")
+    return { name: "Playmaker", blurb: "Sets up teammates with pull requests and code reviews" };
+  if (first === "dri")
+    return { name: "Creative spark", blurb: "Switches between programming languages to take on different projects" };
+  if (first === "sho" && st.def < st.sho - 18 && st.pas < st.sho - 12)
+    return { name: "Clinical finisher", blurb: "Gets noticed for projects that earn GitHub stars" };
+  if ([first, second].includes("phy") && [first, second].includes("sho"))
+    return { name: "Proven scorer", blurb: "Combines a long contribution record with projects people star" };
+  if (first === "def")
+    return { name: "Defensive leader", blurb: "Spots problems early through code reviews and issues" };
+  if (first === "sho")
+    return { name: "Clinical finisher", blurb: "Gets noticed for projects that earn GitHub stars" };
+  return { name: "Team engine", blurb: "Keeps projects moving with regular contributions throughout the season" };
 }
 
 export function buildCard(s: Signals): Card {

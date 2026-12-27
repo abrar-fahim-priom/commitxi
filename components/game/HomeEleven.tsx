@@ -54,6 +54,7 @@ export default function HomeEleven({ who, mine }: { who: Player; mine: boolean }
         <h2>Eleven cards. One Commit&nbsp;XI.</h2>
         <p>{mine ? `${who.login} is in. ` : ""}Pick who lines up, from a pair to a full eleven. People who share a language play better together.</p>
         <div className="chips" role="group" aria-label="Who lines up">
+          <Link className="btn alt" href={"/match?custom=1&vs="+club+(mine?"&captain="+encodeURIComponent(who.login):"")}>Enter GitHub usernames</Link>
           {CLUBS.map((c) => <button key={c.id} className="chip" aria-pressed={c.id === club} onClick={() => setClub(c.id)}>{c.name}</button>)}
         </div>
         <div className="eleven-row">
