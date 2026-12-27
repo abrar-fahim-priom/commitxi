@@ -14,9 +14,9 @@ import {
   type Side,
   type Round,
 } from "@/lib/game/training";
-import { SkillPlot, Insight } from "./SkillPlot";
+import { SkillPlot } from "./SkillPlot";
 import { kick, whistle } from "@/lib/game/sound";
-import { sources } from "./Chapters";
+import { SkillReport, SkillMark } from "./SkillReport";
 import { Trophy, LockKeyhole } from "lucide-react";
 
 const keyFor = (login: string, k: StatKey) => "xi:drill:v1:" + login + ":" + k;
@@ -88,8 +88,7 @@ export default function Training({
   useEffect(() => {
     settings.current = { sound };
   }, [sound]);
-  const labels = sources(c),
-    awards = cabinet(c),
+  const awards = cabinet(c),
     award = awards[cup],
     playing = hud && !hud.done;
   const [name, title, how, tip] = skills[skill];
@@ -189,6 +188,7 @@ export default function Training({
             aria-pressed={k === skill && cup < 0}
             onClick={() => choose(k)}
           >
+            <SkillMark skill={k} />
             <b>{c.stats[k]}</b>
             {skills[k][0]}
             <i style={{ width: c.stats[k] + "%" }} />
@@ -343,19 +343,14 @@ export default function Training({
             </>
           ) : (
             <>
-              <div className="xi-label">
-                {name} &nbsp; / &nbsp; {c.stats[skill]} / 99
-              </div>
-              <h3>{playing ? title : name}</h3>
-              <Insight card={c} skill={skill} />
-              <p>
-                <b>{labels[skill][1]}</b>
-                <br />
-                {labels[skill][2]}.
-              </p>
+              {playing ? (
+                <h3>{title}</h3>
+              ) : (
+                <SkillReport card={c} skill={skill} />
+              )}
               {playing && (
                 <p>
-                  <b>{title}</b> · {how}{" "}
+                  <b>{name}</b> · {how}{" "}
                   {single
                     ? "Use Space or the button."
                     : "Use the arrow keys or tap."}

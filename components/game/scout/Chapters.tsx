@@ -2,31 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import TrophySprite, { AWARD_SPRITES } from "@/components/TrophySprite";
 import { AWARD_META, groupAwards } from "@/lib/awards";
-import type { Card, StatKey, YearBreakdown } from "@/lib/scoring/types";
+import type { Card, YearBreakdown } from "@/lib/scoring/types";
 import { artwork, colorFor, families, type Design } from "@/lib/xi/card";
 import { KINDS, kindOf, type Kind } from "@/lib/xi/faces";
-import {metric} from "@/lib/game/training";
 import { svgUrl } from "@/lib/game/cardArt";
 
 const n = (v: number) => v.toLocaleString("en");
 const many = (v: number, one: string, more = one + "s") => (v ? `${n(v)} ${v === 1 ? one : more}` : `no ${more}`);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const firstName = (c: Card) => c.name.trim().split(/\s+/)[0] || c.login;
-
-/** Each attribute, with the numbers from this person's profile that feed it. */
-export function sources(c: Card): Record<StatKey, [string, string, string]> {
-  const of = (label:string)=>metric(c,label);
-  const has = (label:string)=>of(label)>0;
-  const years = c.years?.length ?? 0;
-  return {
-    pac: ["Speed", cap(many(of("Active days"), "active day")) + (c.activity ? " · "+many(c.activity.recent,"contribution") : "") + " in the last year", "How often they are active, and how much they do on those days"],
-    sho: ["Finishing", `${cap(many(of("Stars earned"), "star"))} and ${many(of("Followers"), "follower")}`, "Stars on their own repos count most"],
-    pas: ["Passing", `${cap(many(of("Pull requests"), "pull request"))} in the last year, ${many(of("Followers"), "follower")}`, "Pull requests count more than followers"],
-    dri: ["Dribbling", cap(many(of("Languages"), "language")) + (has("Repositories") ? ` across ${many(of("Repositories"), "public repo")}` : ""), "How many languages they use, and how many repos they keep"],
-    def: ["Defending", `${cap(many(of("Code reviews"), "code review"))} and ${many(of("Issues"), "issue")} in the last year`, "Reviews count more than issues"],
-    phy: ["Physical", cap(many(of("Contributions"), "contribution")) + (years ? ` over ${many(years, "year")}` : " in total"), "Career contributions and years of activity"],
-  };
-}
 
 const ROUTE: Record<string, string> = {
   Builder: "Shows up often and has done so for years",
