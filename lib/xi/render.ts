@@ -1,7 +1,9 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { artwork, type Design } from "./card";
+import { languageLogoUrl } from "../github/languages";
+import { artwork, FIFA, SIGNATURE, type Design } from "./card";
+import { fifaArt } from "./fifa";
 import type { Card } from "../scoring/types";
 export async function render(c: Card, d: Design, back = false) {
   let avatar = "";
@@ -37,7 +39,17 @@ export async function render(c: Card, d: Design, back = false) {
           .then((b) => "data:image/png;base64," + b.toString("base64"))
           .catch(() => "")
       : "";
-  return sharp(Buffer.from(artwork(c, d, avatar, flag, back)))
+  const logo =
+    !back && d.family !== SIGNATURE && c.languageLogo
+      ? await fetch(languageLogoUrl(c.languageLogo.slug), { signal: AbortSignal.timeout(3000), next: { revalidate: 86400 } })
+          .then(async (r) => (r.ok ? "data:image/png;base64," + (await sharp(Buffer.from(await r.arrayBuffer()), { density: 200 }).resize(96, 96, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } }).png().toBuffer()).toString("base64") : ""))
+          .catch(() => "")
+      : "";
+  const art =
+    d.family === FIFA
+      ? "data:image/png;base64," + (await sharp(process.cwd() + "/public" + fifaArt(c)).png().toBuffer()).toString("base64")
+      : "";
+  return sharp(Buffer.from(artwork(c, d, avatar, flag, back, logo, art)))
     .png()
     .toBuffer();
 }

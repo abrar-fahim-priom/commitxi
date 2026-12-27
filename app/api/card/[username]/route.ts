@@ -19,7 +19,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
   try {
     const card = await scoutCard(username);
     after(() => recordScout());
-    return Response.json(resolveCountry(card, override));
+    // Squads and challenge links load eleven of these at a time, so let the CDN
+    // absorb repeats instead of spending GitHub quota on each visitor.
+    return Response.json(resolveCountry(card, override), {
+      headers: { "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
+    });
   } catch (e) {
     const err = e as GithubError;
     const status =

@@ -1,0 +1,21 @@
+/* Player cards. The art itself is drawn in lib/xi/faces.ts. */
+.match-card { display: block; width: 100%; height: auto; aspect-ratio: 540 / 760; overflow: visible; filter: drop-shadow(0 5px 7px rgba(6, 40, 18, 0.42)); user-select: none; -webkit-user-select: none; }
+.tile .match-card { transition: transform 0.18s; }
+.tile:hover:not(:disabled) .match-card { transform: translateY(-5px) rotate(-1deg); }
+.tile > div { width: 100%; }
+.flip img { filter: drop-shadow(0 14px 20px rgba(6, 40, 18, 0.45)); }
+.tile dl { width: 100%; max-width: 200px; margin-top: 6px; }
+.tile dl div { display: flex; justify-content: space-between; gap: 8px; line-height: 1.4; }
+.tile dd { font-weight: 800; font-variant-numeric: tabular-nums; }
+.spot > span { margin-top: 3px; }
+.radar svg { overflow: visible; }
+.scout .actions form { flex: 1 1 300px; }
+.scout .actions form .btn { flex: none; }
+.card-switch { display: flex; }
+.card-switch legend { font-weight: 650; }
+.card-switch label:has([type="radio"]) { flex: 1; min-width: 110px; }
+.scout-card .card-switch, .versus-page .card-switch { width: fit-content; margin-inline: auto; }
+.scout-card .card-switch legend, .versus-page .card-switch legend { text-align: center; width: 100%; }
+.versus-page .card-switch { margin-bottom: 20px; }
+.draft .card-switch { width: fit-content; }
+.draft .card-switch legend { position: absolute; clip-path: inset(50%); }

@@ -1,26 +1,29 @@
 import Link from "next/link";
 import { SITE } from "@/config/site";
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo, Bebas_Neue, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
-import "./xi.css";
-import { Layers } from "lucide-react";
+import "./game.css";
+import "./card.css";
+import BallCursor from "@/components/BallCursor";
 
-// Display — ultra-condensed all-caps for the WC26 "tournament" impact.
+// Only the player cards and share images still use Bebas.
 const display = Bebas_Neue({
   subsets: ["latin"],
   weight: ["400"],
   variable: "--font-bebas",
 });
 
-// UI / body — clean and legible at small sizes.
-const sans = Inter({
+// One family for the whole interface. The width axis does the shouting:
+// expanded for headlines, normal for text, condensed for numbers.
+const sans = Archivo({
   subsets: ["latin"],
+  axes: ["wdth"],
   variable: "--font-inter",
 });
 
-// The "@handle" / dev signal.
+// The match log, which is written as a git log.
 const mono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains",
@@ -45,23 +48,14 @@ const dinMedium = localFont({
   display: "swap",
 });
 
-const TITLE = "Commit XI — Developer trading cards";
+const TITLE = "Commit XI: build a football team out of GitHub";
 const DESCRIPTION =
-  "Turn public GitHub activity into a football card. Customize your edition, build a collection and challenge friends.";
+  "Pick two to eleven developers. Their GitHub stats become pace, passing and shooting. Then play the match yourself.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: TITLE,
   description: DESCRIPTION,
-  keywords: [
-    "GitHub profile card",
-    "rate my GitHub",
-    "GitHub stats",
-    "developer trading card",
-    "FUT card",
-    "GitHub rating",
-    "World Cup",
-    "Commit XI",
-  ],
+  keywords: ["GitHub game", "football game", "developer cards", "GitHub stats", "FUT card", "rate my GitHub", "Commit XI"],
   alternates: { canonical: "/" },
   openGraph: {
     title: TITLE,
@@ -78,7 +72,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#10110f",
+  themeColor: "#1c6b36",
 };
 
 export default function RootLayout({
@@ -92,27 +86,23 @@ export default function RootLayout({
       className={`${display.variable} ${sans.variable} ${mono.variable} ${dinCond.variable} ${dinBold.variable} ${dinMedium.variable} antialiased`}
     >
       <body>
-        <header className="xi-wrap xi-head">
-          <Link href="/" className="xi-logo">
-            COMMIT <i>XI</i>
-          </Link>
+        <header className="top">
+          <Link href="/" className="logo">Commit&nbsp;XI</Link>
           <nav>
-            <Link href="/#editions">Editions</Link>
-            <Link href="/#rules">How it works</Link>
-            <Link href="/vault">
-              <Layers size={17} /> Vault
-            </Link>
+            <Link href="/squad">Team</Link>
+            <Link href="/match">Match</Link>
+            <Link href="/cup">Cup</Link>
           </nav>
         </header>
         {children}
-        <footer className="xi-wrap xi-foot">
-          <Link href="/">COMMIT XI</Link>
+        <footer className="foot">
           <span>
-            By <Link href="https://www.abrarpriom.com/">Abrar Fahim Priom</Link> ·
-            Based on <Link href="https://github.com/Younesfdj/gitfut">GitFut</Link>
+            By <a href="https://www.abrarpriom.com/">Abrar Fahim Priom</a>, based on{" "}
+            <a href="https://github.com/Younesfdj/gitfut">GitFut</a>
           </span>
-          <Link href="https://github.com/abrar-fahim-priom/gitfut">Source ↗</Link>
+          <a href="https://github.com/abrar-fahim-priom/gitfut">Source on GitHub</a>
         </footer>
+        <BallCursor />
       </body>
     </html>
   );

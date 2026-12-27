@@ -1,22 +1,92 @@
 # Commit XI
 
-Turn a GitHub profile into a football collectible. [Open the Studio](https://gitfut-dun.vercel.app/).
+A browser football game where the players are GitHub users. [Play it here](https://commitxi.vercel.app/).
 
-Guests can customize five designs, export artwork and compare profiles. Personal photos and crests stay in the browser until you save. GitHub sign-in unlocks a private Vault. Saved editions freeze both sides of the card. Publish selected cards to a Showcase or share an unlisted edition with anyone who has its link. Switching back to private prevents new reads but cannot recall downloads.
+Pick 2 to 11 developers. Their public GitHub stats become speed, finishing, passing, dribbling, defending and physical. Then you play the match yourself, or put it on auto-play and watch. There is no sign-up. Your team is saved in your browser.
 
-## Local development
+## What you can do
 
-Use Node 22 or newer. Run `npm ci`, copy .env.example to .env.local and run `npm run dev`. Without a GitHub token the app uses sample profiles. Use a server-only GitHub token for public data. Redis is optional.
+- **Build a team.** Start with a captain, then draft from well-known developers, call up a repository's top contributors, or add people one by one. Two players is enough and eleven is the most.
+- **Play a match.** Use a keyboard or a touch screen. Both sides always field the same number, so a team of three plays against three. Smaller teams get a smaller pitch.
+- **Or just watch.** Auto-play runs the whole match for you, at normal or double speed. You can take over at any moment.
+- **Win the cup.** Beat six clubs, each harder than the last. After each win you sign one of their players. A drawn tie goes to penalties.
+- **Settle it from the spot.** Put two developers head to head in a penalty shootout at `/<username>/vs/<username>`.
+- **Send a challenge.** Your whole team fits in a link. Anyone who opens it can play against you.
+- **See a player card.** Every GitHub user has one at `/<username>`, with an image at `/<username>.png`. The rating decides the design, from Squad up to Hall of fame, and each one is drawn from something on GitHub: a contribution graph, branches, a streak, a year of commits. Prefer the classic look? Switch every card in the game between eFootball and FIFA style, or add `?style=FIFA` to a card link.
 
-## Deploy on Vercel
+The pitch is a contribution graph with 53 columns, one for each week of the year. Squares change as the teams touch the ball, so every match leaves its own graph.
 
-1. Import the repository with the Next.js preset. Set GITHUB_TOKEN and optionally NEXT_PUBLIC_SITE_URL to the production origin.
-2. Apply the SQL in supabase/migrations to a fresh Supabase project. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY in Vercel. The secret key is server-only.
-3. Configure GitHub OAuth in Supabase. Set the GitHub application's callback to the Supabase provider callback URL, the Supabase site URL to your deployment origin and allow the exact /auth/return URL on that origin.
-4. Redeploy. Check /vault and save a private card. Use separate credentials for development or preview environments.
+### Controls
 
-Live cards use /username and /username.png. Try ?style=Signature&number=10&country=bd or add &side=back. Old /u/username links and /username/vs/opponent remain available.
+| Key | With the ball | Without the ball |
+|---|---|---|
+| Arrow keys or WASD | Move | Move |
+| Space | Pass | Switch player |
+| K or X | Hold and release to shoot | Slide tackle |
+| Shift | Sprint | Sprint |
 
-Run `npm run lint`, `npm test` and `npm run build` before publishing.
+On a touch screen, drag on the left to move and use the buttons on the right.
 
-Derived from [GitFut](https://github.com/Younesfdj/gitfut). See LICENSE for the original MIT notice.
+## Run it on your computer
+
+You need Node 20.9 or newer.
+
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Then open http://localhost:3000.
+
+It works without any settings. The built-in developers and the cup clubs are stored in the repository. To look up anyone else, add a GitHub token.
+
+## Settings
+
+All of these are optional. Put them in `.env.local`, or in your host's environment settings.
+
+| Variable | What it does |
+|---|---|
+| `GITHUB_TOKEN` | Looks up any GitHub user. Read-only access to public data is enough. It stays on the server. |
+| `GITHUB_TOKENS` | Several tokens from different accounts, separated by commas. Useful for a busy site. |
+| `NEXT_PUBLIC_SITE_URL` | The public address of the site, without a path. Vercel fills this in by itself. |
+| `REDIS_URL` | Caches looked-up developers in Redis. |
+
+## Put it online
+
+**Vercel:** import the repository with the Next.js preset, add `GITHUB_TOKEN`, and deploy.
+
+**Docker:** the Dockerfile builds a standalone server on port 3000. The site address is fixed when the image is built, so add `ENV NEXT_PUBLIC_SITE_URL=...` above the build step in the Dockerfile to set your own.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `app/` | Pages, API routes and styles. `game.css` holds the look of the game. |
+| `components/game/` | The game's screens: home, team, match, cup and penalties. |
+| `lib/game/` | The rules: match engine, penalties, clubs, team shapes, challenge links and saving. |
+| `lib/scoring/` | Turns GitHub activity into ratings and positions. |
+| `lib/github/` | Talks to the GitHub API. |
+| `lib/xi/`, `lib/og/` | Draw player cards and share images. |
+| `data/roster.json` | The built-in developers. Rebuild it with `npx tsx scripts/build-roster.ts`. |
+| `tests/` | Unit tests. |
+
+[PLAN.md](./PLAN.md) explains why the game works the way it does.
+
+## Check your changes
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) if you want to help.
+
+## Credit and licence
+
+Commit XI is by [Abrar Fahim Priom](https://www.abrarpriom.com/). It is derived from [GitFut](https://github.com/Younesfdj/gitfut) by Younesfdj.
+
+MIT licence. See [LICENSE](./LICENSE) for the original MIT notice.
+
+Commit XI is not affiliated with GitHub.

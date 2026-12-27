@@ -16,12 +16,12 @@ Please include:
 
 **In scope**
 
-- the GitFut web app and its API routes,
+- the Commit XI web app and its API routes,
 - the source in this repository.
 
 **Out of scope**
 
 - issues that require a compromised GitHub account or a leaked token,
 - rate-limiting / denial-of-service on the public GitHub-backed endpoints (they're best-effort by design),
-- vulnerabilities in third-party dependencies with no working exploit against GitFut (please report those upstream),
+- vulnerabilities in third-party dependencies with no working exploit against Commit XI (please report those upstream),
 - automated scanner output with no demonstrated impact.

@@ -1,60 +1,61 @@
-# Contributing to GitFut
+# Contributing to Commit XI
 
-Thanks for wanting to help scout GitHub's finest ⚽ — bug fixes, new playstyles, sharper scoring, and docs are all welcome.
+Thanks for wanting to help. Bug fixes, better match play, fairer ratings, new clubs and clearer docs are all welcome.
 
 ## Getting started
 
-GitFut is a [Next.js](https://nextjs.org) (App Router) app in TypeScript, styled with Tailwind. You'll need **Node 20+** and **npm**.
+Commit XI is a [Next.js](https://nextjs.org) (App Router) app in TypeScript. You need **Node 20.9 or newer** and **npm**.
 
 ```bash
 git clone https://github.com/abrar-fahim-priom/gitfut.git
 cd gitfut
-npm install
+npm ci
 npm run dev          # http://localhost:3000
 ```
 
-Out of the box it runs on a handful of baked sample profiles (Torvalds, ThePrimeagen, …), so you can build and click around **without any secrets**.
+It runs without any secrets. The built-in developers in `data/roster.json` are enough to build a team, play matches and enter the cup.
 
-### Environment (optional)
+### Settings (optional)
 
-Create a `.env.local` only if you want live scouting or the counter:
+Copy `.env.example` to `.env.local` if you want to look up other GitHub users:
 
-```bash
-# Live GitHub scouting (GraphQL). Use a fine-grained, READ-ONLY token with
-# public-repo access — no write scopes are ever needed. Without it, the app
-# serves the baked sample cards.
-GITHUB_TOKEN=github_pat_xxx
+- `GITHUB_TOKEN`: a fine-grained, **read-only** token with public repository access. It never needs write access.
+- `REDIS_URL`: caches looked-up developers. Leave it unset if you do not run Redis.
 
-# Optional: scout counter + card cache. The app is fully functional without it,
-# and won't touch a remote Redis you can't reach — just leave it unset.
-REDIS_URL=redis://localhost:6379
-```
+Never commit `.env.local` or a real token.
 
-## Before you open a PR
+## Before you open a pull request
 
-Run what CI runs, plus the tests:
+CI runs these three, so run them first:
 
 ```bash
-npm run lint      # eslint            (CI runs this)
-npm run build     # types + prod build (CI runs this)
-npm test          # vitest unit tests (in tests/)
+npm run lint
+npm run build        # also checks types
+npm test
 ```
 
-- **Tests** live in `tests/` (vitest). Please add or adjust tests for scoring, parsing, or any pure logic you touch.
-- **Types** are strict — the build fails on type errors.
+- **Tests** live in `tests/` and use vitest. Please add or update tests when you change scoring, the match engine, penalties, team rules or any other plain logic.
+- **Types** are strict. The build fails on type errors.
+
+## Things to keep in mind
+
+- **Teams are 2 to 11 players**, and both sides always field the same number. Try match changes with a team of 2 as well as a team of 11.
+- **The match engine is deterministic.** The same seed and inputs must always give the same match. Keep drawing and browser code out of `lib/game/engine.ts`.
+- **Old links must keep working.** [PLAN.md](./PLAN.md) lists the ones other sites use.
+- **Text is plain and friendly.** Short sentences, sentence case, no hype.
 
 ## Conventions
 
-- **Commits**: [Conventional Commits](https://www.conventionalcommits.org) — e.g. `feat(scoring): …`, `fix(og): …`, `docs: …`.
-- **Branches**: branch off `master`, open your PR against `master`.
-- **Style**: match the surrounding code; comments explain the *why*, not the *what*. eslint settles formatting.
-- Keep PRs focused. For anything visual (cards, OG images), a before/after screenshot is gold.
+- **Commits**: [Conventional Commits](https://www.conventionalcommits.org), for example `feat(match): ...`, `fix(scoring): ...`, `docs: ...`.
+- **Branches**: branch off `master` and open your pull request against `master`.
+- **Style**: match the surrounding code. Comments explain the *why*, not the *what*.
+- Keep pull requests focused. For anything visual, add a before and after screenshot.
 
-## Ideas & bugs
+## Ideas and bugs
 
-Open an [issue](https://github.com/abrar-fahim-priom/gitfut/issues) (there are templates). Good places to start: new playstyles/archetypes, scoring tweaks, language-logo coverage, accessibility, and card/OG rendering.
+Open an [issue](https://github.com/abrar-fahim-priom/gitfut/issues). There are templates. Good places to start are match balance, touch controls, accessibility, ratings and new clubs.
 
-Found a security issue? Please **don't** open a public issue — see [SECURITY.md](./SECURITY.md).
+Found a security issue? Please **don't** open a public issue. See [SECURITY.md](./SECURITY.md).
 
 ## Licensing
 
