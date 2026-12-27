@@ -48,6 +48,16 @@ describe("the save", () => {
     }
   });
 
+  it("still opens a save from when there was a cup", async () => {
+    const { EMPTY } = await open();
+    disk.set(KEY, JSON.stringify({ ...EMPTY, name: "Old boys", players: ROSTER.slice(0, 3), cups: 2, cup: { round: 3, results: [], signed: ["tj"] } }));
+    const now = (await open()).currentSave();
+    expect(now.name).toBe("Old boys");
+    expect(now.players).toHaveLength(3);
+    expect(now).not.toHaveProperty("cup");
+    expect(now).not.toHaveProperty("cups");
+  });
+
   it("signs into a gap first, then the bench, and never twice", async () => {
     const s = await open();
     s.save({ players: emptySlots(2) });

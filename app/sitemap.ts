@@ -7,7 +7,7 @@ import { SAMPLE_LOGINS } from "@/lib/github/samples";
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: SITE, changeFrequency: "weekly", priority: 1 },
-    ...["squad", "match", "cup"].map((page) => ({
+    ...["squad", "match"].map((page) => ({
       url: `${SITE}/${page}`,
       changeFrequency: "monthly" as const,
       priority: 0.8,

@@ -6,6 +6,9 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./game.css";
 import "./card.css";
+import "./home.css";
+import "./scout.css";
+import "./duel.css";
 import BallCursor from "@/components/BallCursor";
 
 // Only the player cards and share images still use Bebas.
@@ -50,7 +53,7 @@ const dinMedium = localFont({
 
 const TITLE = "Commit XI: build a football team out of GitHub";
 const DESCRIPTION =
-  "Pick two to eleven developers. Their GitHub stats become pace, passing and shooting. Then play the match yourself.";
+  "Pick two to eleven developers. Their GitHub stats become speed, passing and finishing. Then put them on the pitch.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: TITLE,
@@ -72,7 +75,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1c6b36",
+  themeColor: "#070a18",
 };
 
 export default function RootLayout({
@@ -89,9 +92,10 @@ export default function RootLayout({
         <header className="top">
           <Link href="/" className="logo">Commit&nbsp;XI</Link>
           <nav>
+            <Link href="/">Cards</Link>
+            <Link href="/#duel">1v1</Link>
             <Link href="/squad">Team</Link>
             <Link href="/match">Match</Link>
-            <Link href="/cup">Cup</Link>
           </nav>
         </header>
         {children}

@@ -1,99 +1,127 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { CLUBS } from "@/lib/game/clubs";
-import { teamRating } from "@/lib/game/squad";
-import { useSave } from "@/lib/game/store";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { scoutPlayer } from "@/lib/game/api";
+import { playerArt, toneOf } from "@/lib/game/cardArt";
+import { inRoster } from "@/lib/game/clubs";
+import { useCardStyle } from "@/lib/game/store";
+import type { Player } from "@/lib/game/types";
+import { foilFor, type CardArt } from "@/lib/three/card";
+import { posName } from "@/lib/xi/faces";
+import type { StatKey } from "@/lib/scoring/types";
 import AttractMatch from "./AttractMatch";
-import Shirt from "./Shirt";
+import CardSwitch from "./CardSwitch";
+import type { Place } from "./CardScene";
+import HomeDuel from "./HomeDuel";
+import HomeEleven from "./HomeEleven";
+import { STAT_NAME } from "./PlayerTile";
 
-const HANDLE = "@?[A-Za-z0-9](?:[A-Za-z0-9]|-){0,38}";
-const clean = (v: FormDataEntryValue | null) => String(v ?? "").trim().replace(/^@/, "");
-const field = { autoCapitalize: "off", autoCorrect: "off", spellCheck: false, pattern: HANDLE, title: "A GitHub username", required: true } as const;
+const CardScene = dynamic(() => import("./CardScene"), { ssr: false });
+const FACES = ["torvalds", "gaearon", "ThePrimeagen", "karpathy", "sindresorhus", "yyx990803", "mitchellh"].map(inRoster).filter((p) => p !== null);
+
+// The card stands in the middle on a wide screen and at the top on a phone.
+const place: Place = (w, h) => (w < 760 ? { x: 0.5, y: 0.485, size: 0.7 } : w < 1100 ? { x: 0.72, y: 0.5, size: Math.min(0.78, (w * 0.5) / h) } : { x: 0.53, y: 0.5, size: 0.83 });
 
 export default function Home({ style }: { style: string | null }) {
   const router = useRouter();
-  const s = useSave();
+  const cards = useCardStyle();
+  const [who, setWho] = useState<Player>(FACES[0]);
+  const [mine, setMine] = useState(false);
+  const [art, setArt] = useState<{ art: CardArt; tone: string; foil: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const has = !!s?.players.some(Boolean);
+  const [error, setError] = useState("");
+  const touched = useRef(false);
+
+  useEffect(() => {
+    let on = true;
+    playerArt(who, cards).then((a) => on && setArt({ art: a, tone: toneOf(who), foil: foilFor(who.ovr) }));
+    return () => { on = false; };
+  }, [who, cards]);
+
+  // Deal through the well-known faces once, until the visitor does something.
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0;
+    const t = setInterval(() => {
+      if (touched.current || ++n >= FACES.length) return clearInterval(t);
+      if (!document.hidden && scrollY < innerHeight / 2) setWho(FACES[n]);
+    }, 6000);
+    return () => clearInterval(t);
+  }, []);
+  const pick = (p: Player) => { touched.current = true; setMine(false); setWho(p); };
+
+  const words = useMemo(() => who.name.toUpperCase(), [who]);
+  const link = `/${who.login}${style ? "?style=" + encodeURIComponent(style) : ""}`;
+  const long = Math.max(...who.name.split(/\s+/).map((x) => x.length));
   return (
-    <main className="home">
+    <main className="home" style={{ "--tone": toneOf(who) } as React.CSSProperties}>
       <section className="hero">
-        <AttractMatch />
-        <div className="hero-panel">
-          <h1>Your GitHub friends, on a football pitch.</h1>
-          <p>Build a team of developers: two is enough, eleven is the most. Their real GitHub stats decide how they run, pass and shoot. Then you play the match.</p>
+        <CardScene art={art?.art ?? null} tone={art?.tone ?? toneOf(who)} foil={art?.foil ?? 0.5} words={words} place={place} label={`${who.name}'s player card, rated ${who.ovr}`} />
+        <div className="hero-ask">
+          <h1>{mine ? `Meet ${who.login}.` : "Your GitHub is a footballer."}</h1>
+          <p>{mine ? "That is the card your work earned. Open it to see where every number comes from." : "Type a username. Real stats become a rated player card, and the card can play."}</p>
           <form
-            onSubmit={(e) => {
+            className="inline"
+            onSubmit={async (e) => {
               e.preventDefault();
-              const u = clean(new FormData(e.currentTarget).get("captain"));
-              if (!u) return;
+              touched.current = true;
               setBusy(true);
-              const card = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "card";
-              router.push(card ? `/${u}${style ? "?style=" + encodeURIComponent(style) : ""}` : `/squad?captain=${u}`);
+              setError("");
+              try {
+                setWho(await scoutPlayer(String(new FormData(e.currentTarget).get("user"))));
+                setMine(true);
+              } catch (x) {
+                setError((x as Error).message);
+              }
+              setBusy(false);
             }}
           >
-            <label htmlFor="captain">Who is your captain?</label>
-            <div className="inline">
-              <input id="captain" name="captain" placeholder="GitHub username" {...field} />
-              <button className="btn" value="team" disabled={busy}>{busy ? "Scouting…" : has ? "Sign them" : "Build my team"}</button>
-            </div>
-            <div className="hero-links">
-              <button className="link" value="card" disabled={busy}>Just show me the card</button>
-              <Link href={has ? "/squad" : "/match"}>{has ? `Back to ${s!.name}` : "Play right now with loan players"}</Link>
-            </div>
+            <input name="user" aria-label="GitHub username" placeholder="GitHub username" required onFocus={() => { touched.current = true; }} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            <button className={mine ? "btn alt" : "btn"} disabled={busy}>{busy ? "Scouting…" : "Show my card"}</button>
           </form>
+          {error && <p role="alert" className="error">{error}</p>}
+          {mine && (
+            <div className="row">
+              <Link className="btn" href={link}>Open the full card</Link>
+              <a className="btn alt" href="#duel">Play 1v1</a>
+            </div>
+          )}
+        </div>
+
+        <div className="hero-who" aria-live="polite">
+          <p className="hero-name" style={{ fontSize: `clamp(1.8rem, ${(32 / long).toFixed(2)}vw, 4.6rem)` }}>{who.name}</p>
+          <dl>
+            {(Object.keys(STAT_NAME) as StatKey[]).map((k) => (
+              <div key={k}><dt>{STAT_NAME[k]}</dt><dd>{who.stats[k]}</dd><i style={{ width: who.stats[k] + "%" }} /></div>
+            ))}
+          </dl>
+          {!mine && <Link className="link" href={link}>{who.ovr} {posName(who.pos, cards)}. See the full card</Link>}
+        </div>
+
+        <div className="hero-foot">
+          <ul aria-label="Other cards">
+            {FACES.map((p) => (
+              <li key={p.login}>
+                <button onClick={() => pick(p)} aria-pressed={p.login === who.login} aria-label={`Show ${p.name}`}><img src={p.avatar} alt="" width={44} height={44} /></button>
+              </li>
+            ))}
+          </ul>
+          <CardSwitch />
         </div>
       </section>
 
-      <section className="band">
-        <div>
-          <h2>Call up a whole repo</h2>
-          <p>Its top contributors become your team. Yes, you can field React against Rust.</p>
-        </div>
-        <div className="chips">
-          {["facebook/react", "rust-lang/rust", "vercel/next.js", "python/cpython", "torvalds/linux", "microsoft/vscode"].map((r) => (
-            <Link key={r} className="chip" href={"/squad?from=" + r}>{r}</Link>
-          ))}
-        </div>
-      </section>
+      <HomeDuel who={who} mine={mine} />
+      <HomeEleven who={who} mine={mine} />
 
-      <section className="band">
+      <section className="live">
+        <AttractMatch />
         <div>
-          <h2>Settle it from the spot</h2>
-          <p>Two developers, five penalties each. You take them, and you go in goal.</p>
+          <h2>Then watch them play.</h2>
+          <p>Speed, passing and nerve come from each person&rsquo;s stats. Take control of your team, or let it run.</p>
+          <button className="btn big" onClick={() => router.push("/match")}>Play a match</button>
         </div>
-        <form
-          className="versus"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const d = new FormData(e.currentTarget);
-            router.push(`/${clean(d.get("a"))}/vs/${clean(d.get("b"))}`);
-          }}
-        >
-          <input name="a" aria-label="First GitHub username" placeholder="you" {...field} />
-          <span>vs</span>
-          <input name="b" aria-label="Second GitHub username" placeholder="them" {...field} />
-          <button className="btn">Shoot</button>
-        </form>
-      </section>
-
-      <section className="band clubs">
-        <div>
-          <h2>Six clubs stand between you and the cup</h2>
-          <p>Beat one and you sign a player from their team.</p>
-        </div>
-        <ol>
-          {CLUBS.map((c) => (
-            <li key={c.id}>
-              <Shirt kit={c.kit} size={76} />
-              <b>{c.name}</b>
-              <span>{teamRating(c.players, c.formation)}</span>
-            </li>
-          ))}
-        </ol>
-        <Link className="btn" href="/cup">Enter the cup</Link>
       </section>
     </main>
   );

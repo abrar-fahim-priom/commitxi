@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./app/fonts/*.otf", "./app/fonts/BebasNeue-Regular.ttf", "./public/editions/*.png", "./public/cards/**/*", "./public/badges/flags/*.png", "./public/awards/still/*.png"],
   },
+  async redirects() {
+    return [{ source: "/cup", destination: "/match", permanent: true }];
+  },
   async rewrites() {
     return [
       { source: "/:username([a-zA-Z0-9-]+).png", destination: "/api/card-image/:username" },

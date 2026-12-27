@@ -9,8 +9,8 @@ Pick 2 to 11 developers. Their public GitHub stats become speed, finishing, pass
 - **Build a team.** Start with a captain, then draft from well-known developers, call up a repository's top contributors, or add people one by one. Two players is enough and eleven is the most.
 - **Play a match.** Use a keyboard or a touch screen. Both sides always field the same number, so a team of three plays against three. Smaller teams get a smaller pitch.
 - **Or just watch.** Auto-play runs the whole match for you, at normal or double speed. You can take over at any moment.
-- **Win the cup.** Beat six clubs, each harder than the last. After each win you sign one of their players. A drawn tie goes to penalties.
-- **Settle it from the spot.** Put two developers head to head in a penalty shootout at `/<username>/vs/<username>`.
+- **Pick real opponents.** Play against the contributors of any GitHub repository, a group of well-known developers, or a friend's team. Beat them and you sign one of their players. A draw can go to penalties.
+- **Settle it from the spot.** Put two developers head to head at `/<username>/vs/<username>`. The penalties play themselves, and their stats decide them.
 - **Send a challenge.** Your whole team fits in a link. Anyone who opens it can play against you.
 - **See a player card.** Every GitHub user has one at `/<username>`, with an image at `/<username>.png`. The rating decides the design, from Squad up to Hall of fame, and each one is drawn from something on GitHub: a contribution graph, branches, a streak, a year of commits. Prefer the classic look? Switch every card in the game between eFootball and FIFA style, or add `?style=FIFA` to a card link.
 
@@ -39,7 +39,7 @@ npm run dev
 
 Then open http://localhost:3000.
 
-It works without any settings. The built-in developers and the cup clubs are stored in the repository. To look up anyone else, add a GitHub token.
+It works without any settings. The built-in developers are stored in the repository. To look up anyone else, add a GitHub token.
 
 ## Settings
 
@@ -63,8 +63,8 @@ All of these are optional. Put them in `.env.local`, or in your host's environme
 | Folder | What is in it |
 |---|---|
 | `app/` | Pages, API routes and styles. `game.css` holds the look of the game. |
-| `components/game/` | The game's screens: home, team, match, cup and penalties. |
-| `lib/game/` | The rules: match engine, penalties, clubs, team shapes, challenge links and saving. |
+| `components/game/` | The game's screens: home, card, team, match and penalties. |
+| `lib/game/` | The rules: match engine, penalties, opponents, team shapes, challenge links and saving. |
 | `lib/scoring/` | Turns GitHub activity into ratings and positions. |
 | `lib/github/` | Talks to the GitHub API. |
 | `lib/xi/`, `lib/og/` | Draw player cards and share images. |

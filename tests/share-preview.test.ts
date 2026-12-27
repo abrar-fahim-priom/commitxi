@@ -7,7 +7,7 @@ it("gives a shared page its own title, address and picture", () => {
   expect(m.twitter).toMatchObject({ card: "summary_large_image", title: "T", images: [{ url: "/a/preview?style=FIFA" }] });
 });
 it("falls back to the site picture", () => {
-  expect(sharePreview({ title: "T", description: "D", path: "/cup" }).openGraph).toMatchObject({ images: [{ url: "/opengraph-image" }] });
+  expect(sharePreview({ title: "T", description: "D", path: "/squad" }).openGraph).toMatchObject({ images: [{ url: "/opengraph-image" }] });
 });
 it("keeps only what changes the look of a card", () => {
   expect(cardQuery({ style: "FIFA", country: "bd", utm_source: "x", number: ["1", "2"], color: "" })).toBe("?style=FIFA&country=bd");

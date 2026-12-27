@@ -1,8 +1,7 @@
 import type { Card } from "../scoring/types";
 import { inRoster } from "./clubs";
-import { autoFill } from "./squad";
-import type { TeamLink } from "./squad";
-import { toPlayer, type Player, type Team } from "./types";
+import { autoFill, cleanName, emptySlots, MAX_TEAM, MIN_TEAM, type TeamLink } from "./squad";
+import { toPlayer, type Kit, type Player, type Team } from "./types";
 
 async function live(login: string): Promise<Player> {
   const res = await fetch("/api/card/" + encodeURIComponent(login));
@@ -54,4 +53,30 @@ export async function teamFromLink(l: TeamLink, spare: Player[]): Promise<Team> 
   const got = await scoutMany(l.logins);
   const slots = l.logins.map((x) => got.find((p) => p.login.toLowerCase() === x.toLowerCase()) ?? null);
   return { name: l.name, kit: l.kit, formation: l.formation, players: autoFill(slots, spare, l.formation) as Player[] };
+}
+
+const KITS: Kit[] = [
+  { a: "#ff7a00", b: "#1c1c3c", pattern: "stripes" }, { a: "#ffffff", b: "#c2185b", pattern: "sash" },
+  { a: "#1746a2", b: "#ffffff", pattern: "hoops" }, { a: "#6d1a36", b: "#8fd3ff", pattern: "halves" },
+  { a: "#0fa3a3", b: "#ffffff", pattern: "plain" }, { a: "#16181d", b: "#ffe14a", pattern: "sash" },
+];
+const KNOWN: Record<string, Kit> = {
+  "facebook/react": { a: "#5ac8fa", b: "#10203d", pattern: "stripes" }, "rust-lang/rust": { a: "#d7472f", b: "#16181d", pattern: "halves" },
+  "python/cpython": { a: "#2f6cab", b: "#ffd43b", pattern: "halves" }, "vercel/next.js": { a: "#16181d", b: "#ffffff", pattern: "sash" },
+  "microsoft/vscode": { a: "#1f8ad2", b: "#ffffff", pattern: "plain" }, "torvalds/linux": { a: "#ffd21f", b: "#16181d", pattern: "stripes" },
+};
+export const repoOf = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/(\.git)?\/?$/, "");
+
+/** The people who build a repo, as a team to play against. It may have fewer than eleven. */
+export async function teamFromRepo(source: string, onPlayer?: (done: number, of: number) => void): Promise<Team> {
+  const repo = repoOf(source), logins = await callUp(repo);
+  const got = await scoutMany(logins, (_, n) => onPlayer?.(n, logins.length));
+  if (got.length < MIN_TEAM) throw new Error(logins.length < MIN_TEAM ? `${repo} has too few contributors for a team.` : `GitHub would not let us scout the people behind ${repo} right now.`);
+  const seed = [...repo.toLowerCase()].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return {
+    name: cleanName(repo.replace(/^@/, "").split("/").pop()!) || "Contributors",
+    kit: KNOWN[repo.toLowerCase()] ?? KITS[seed % KITS.length],
+    formation: "4-3-3",
+    players: autoFill(emptySlots(Math.min(MAX_TEAM, got.length)), got, "4-3-3") as Player[],
+  };
 }

@@ -3,11 +3,6 @@ import { useSyncExternalStore } from "react";
 import { emptySlots, FORMATIONS, MAX_TEAM, MIN_TEAM, reshuffle, same, shape } from "./squad";
 import type { FormationName, Kit, Player } from "./types";
 
-export interface CupResult {
-  club: string;
-  score: [number, number];
-  pens?: [number, number];
-}
 export type CardStyle = "efootball" | "fifa";
 export interface Save {
   v: 1;
@@ -17,9 +12,7 @@ export interface Save {
   formation: FormationName;
   players: (Player | null)[];
   bench: Player[];
-  cup: { round: number; results: CupResult[]; signed: string[] };
   record: { won: number; drawn: number; lost: number };
-  cups: number;
   muted: boolean;
   cards: CardStyle;
 }
@@ -33,9 +26,7 @@ export const EMPTY: Save = {
   formation: "4-3-3",
   players: emptySlots(MAX_TEAM),
   bench: [],
-  cup: { round: 0, results: [], signed: [] },
   record: { won: 0, drawn: 0, lost: 0 },
-  cups: 0,
   muted: false,
   cards: "efootball",
 };
@@ -47,7 +38,8 @@ function read(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (s?.v === 1 && Array.isArray(s.players) && s.players.length >= MIN_TEAM && s.players.length <= MAX_TEAM && Object.hasOwn(FORMATIONS, s.formation))
-      return { ...EMPTY, ...s, cards: s.cards === "fifa" ? "fifa" : "efootball" };
+      // Only the fields in use: older saves also carry a cup run.
+      return { ...(Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, s[k] ?? v])) as unknown as Save), cards: s.cards === "fifa" ? "fifa" : "efootball" };
   } catch {
     /* unreadable or blocked storage: start fresh */
   }

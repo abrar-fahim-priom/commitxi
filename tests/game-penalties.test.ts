@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROSTER } from "@/lib/game/clubs";
-import { mulberry } from "@/lib/game/engine";
-import { aiDive, aiShot, shootoutWinner, strike, wobble, ZONES, type Outcome } from "@/lib/game/penalties";
+import { chanceOf, matchup, playShootout, reachGap, REACH, shootoutWinner, verdict, type Outcome, type PenSide } from "@/lib/game/penalties";
 import type { Player } from "@/lib/game/types";
 
 const kicks = (s: string): Outcome[] => [...s].map((c) => (c === "g" ? "goal" : c === "s" ? "save" : "miss"));
@@ -30,68 +29,78 @@ describe("shootoutWinner", () => {
   });
 });
 
-describe("strike", () => {
-  const keeper = rated(80);
-  const never = () => {
-    throw new Error("should not need luck");
-  };
-  it("misses outside the frame, wherever the keeper goes", () => {
-    for (const aim of [{ x: 1.05, y: 0.5 }, { x: -1.05, y: 0.5 }, { x: 0, y: 1.05 }]) expect(strike(aim, aim, keeper, never)).toBe("miss");
+const KIT = { a: "#ffffff", b: "#000000", pattern: "plain" } as const;
+const solo = (v: number, login: string): PenSide => {
+  const p = { ...rated(v), login };
+  return { name: login, kit: KIT, takers: [p], keeper: p };
+};
+const RUNS = 3000;
+const winRate = (a: number, b: number) => {
+  let won = 0;
+  for (let s = 0; s < RUNS; s++) won += playShootout([solo(a, "a"), solo(b, "b")], s).winner === 0 ? 1 : 0;
+  return won / RUNS;
+};
+
+describe("a shootout played from stats", () => {
+  it("is the same every time for the same seed, and not for another", () => {
+    const sides: [PenSide, PenSide] = [solo(80, "a"), solo(78, "b")];
+    expect(playShootout(sides, 7)).toEqual(playShootout(sides, 7));
+    const kinds = new Set(Array.from({ length: 20 }, (_, s) => playShootout(sides, s).kicks.map((k) => k.outcome).join()));
+    expect(kinds.size).toBeGreaterThan(10);
   });
-  it("is saved when the keeper guesses right and scores when they do not", () => {
-    for (const z of ZONES) {
-      expect(strike(z, z, keeper, never)).toBe("save");
-      expect(strike(z, { x: z.x > 0 ? -0.72 : 0.72, y: z.y }, keeper, never)).toBe("goal");
+
+  it("is fair between equals, and favours the better player without making it certain", () => {
+    const even = winRate(80, 80), five = winRate(85, 80), ten = winRate(90, 80), twenty = winRate(95, 75);
+    expect(even).toBeGreaterThan(0.46);
+    expect(even).toBeLessThan(0.54);
+    expect(five).toBeGreaterThan(even);
+    expect(ten).toBeGreaterThan(five);
+    expect(twenty).toBeGreaterThan(ten);
+    expect(ten).toBeGreaterThan(0.65);
+    expect(ten).toBeLessThan(0.85);
+    expect(twenty).toBeGreaterThan(0.82);
+    expect(twenty).toBeLessThan(0.98);
+  });
+
+  it("raises the chance with every attacking stat and lowers it with every keeping one", () => {
+    const base = rated(70), up = (k: "sho" | "dri" | "phy" | "def") => ({ ...base, stats: { ...base.stats, [k]: 85 } });
+    for (const k of ["sho", "dri", "phy"] as const) expect(chanceOf(up(k), base)).toBeGreaterThan(chanceOf(base, base));
+    expect(chanceOf(base, up("def"))).toBeLessThan(chanceOf(base, base));
+    expect(chanceOf(base, { ...base, ovr: 90 })).toBeLessThan(chanceOf(base, base));
+  });
+
+  it("always ends, with a score that matches the kicks and the winner", () => {
+    for (let s = 0; s < 2000; s++) {
+      const r = playShootout([solo(99, "a"), solo(99, "b")], s);
+      const of = (side: 0 | 1) => r.kicks.filter((k) => k.side === side).map((k) => k.outcome);
+      expect(shootoutWinner(of(0), of(1))).toBe(r.winner);
+      expect(r.score[r.winner]).toBeGreaterThan(r.score[r.winner === 0 ? 1 : 0]);
+      expect(of(0).length).toBeLessThanOrEqual(12);
+      r.kicks.forEach((k, i) => expect(k.side).toBe(i % 2));
     }
   });
-  it("is a coin toss at full stretch", () => {
-    const dive = { x: 0, y: 0.5 }, aim = { x: 0.4, y: 0.5 };
-    expect(strike(aim, dive, keeper, () => 0.1)).toBe("save");
-    expect(strike(aim, dive, keeper, () => 0.9)).toBe("goal");
-  });
-  it("gives a better keeper a longer reach", () => {
-    const dive = { x: 0, y: 0.5 }, aim = { x: 0.36, y: 0.5 };
-    expect(strike(aim, dive, rated(99), never)).toBe("save");
-    expect(strike(aim, dive, rated(40), never)).toBe("goal");
-  });
-});
 
-describe("aim and AI", () => {
-  it.each([1, 40, 75, 99])("wobbles just past the frame and no further (shooting %i)", (sho) => {
-    const at = Array.from({ length: 1200 }, (_, i) => wobble(i / 60, sho));
-    const xs = at.map((s) => s.x), ys = at.map((s) => s.y);
-    expect(Math.max(...xs)).toBeGreaterThan(1);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(1.12);
-    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-1.12);
-    expect(Math.max(...ys)).toBeLessThanOrEqual(1.12);
-    expect(Math.min(...ys)).toBeGreaterThanOrEqual(-0.12 - 1e-9);
+  it("puts the ball and the keeper where the outcome says", () => {
+    const seen = new Set<Outcome>();
+    for (let s = 0; s < 600; s++)
+      for (const k of playShootout([solo(75, "a"), solo(82, "b")], s).kicks) {
+        seen.add(k.outcome);
+        const inside = Math.abs(k.aim.x) < 0.95 && k.aim.y < 0.95 && k.aim.y > 0;
+        const gap = reachGap(k.aim, k.dive);
+        if (k.outcome === "goal") { expect(inside).toBe(true); expect(gap).toBeGreaterThan(REACH); }
+        if (k.outcome === "save") { expect(inside).toBe(true); expect(gap).toBeLessThan(REACH); }
+        if (k.outcome === "miss") expect(Math.abs(k.aim.x) > 1.1 || k.aim.y > 1.1).toBe(true);
+        if (k.outcome === "post") expect(Math.abs(k.aim.x) === 1 || k.aim.y === 1).toBe(true);
+      }
+    expect([...seen].sort()).toEqual(["goal", "miss", "post", "save"]);
   });
 
-  it("is calmer for a better finisher", () => {
-    const travel = (sho: number) => {
-      let d = 0;
-      for (let i = 1; i < 600; i++) d += Math.abs(wobble(i / 60, sho).x - wobble((i - 1) / 60, sho).x);
-      return d;
-    };
-    expect(travel(99)).toBeLessThan(travel(50));
+  it("gives every taker of a team a turn, and explains itself", () => {
+    const team: PenSide = { ...solo(80, "a"), takers: ROSTER.slice(0, 3) };
+    const sides: [PenSide, PenSide] = [team, solo(80, "b")];
+    const r = playShootout(sides, 3);
+    expect(r.kicks.filter((k) => k.side === 0).slice(0, 3).map((k) => k.taker.login)).toEqual(ROSTER.slice(0, 3).map((p) => p.login));
+    expect(matchup(r.kicks[1], 0)).toBe("Finishing 80 against Defending 80");
+    expect(verdict(sides, r)).toContain("% chance with each kick");
   });
-
-  /** 300 kicks by an AI taker against an AI keeper. */
-  function kickAll(sho: number) {
-    const rng = mulberry(5), seen = new Set<Outcome>();
-    for (let i = 0; i < 300; i++) {
-      const { aim, tell } = aiShot(rated(sho), rng);
-      const dive = aiDive(rng);
-      expect(ZONES).toContain(dive);
-      expect([-1, 0, 1]).toContain(tell);
-      expect(aim.y).toBeGreaterThanOrEqual(0.05);
-      expect(Math.abs(aim.x)).toBeLessThan(1.2);
-      seen.add(strike(aim, dive, rated(70), rng));
-    }
-    return [...seen].sort();
-  }
-  it("has a poor AI taker score, miss and get saved", () => expect(kickAll(50)).toEqual(["goal", "miss", "save"]));
-
-  // BUG: from about 68 shooting the spread is too small to ever leave the frame, though aiShot says it "sometimes misses".
-  it("has a decent AI taker miss now and then", () => expect(kickAll(75)).toContain("miss"));
 });

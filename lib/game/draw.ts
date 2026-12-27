@@ -4,9 +4,11 @@ import type { Kit } from "./types";
 
 const DEPTH = 0.86; // the pitch leans away from the camera a touch
 const LINE = "rgba(255,255,255,.92)";
-const BASE = ["#2f9a4e", "#2b9049"];
-const HOME_HEAT = ["#3cae5c", "#5cc878", "#8bdf9d", "#c3f3c9"];
-const AWAY_HEAT = ["#25803f", "#1e6f36", "#175c2c", "#114a22"];
+// The same ground as lib/three/stadium.ts. Your touches light the grass up; theirs turn it blue.
+const NIGHT = "#070a18", INK = "#080b19";
+const BASE = ["#12602f", "#0f5429"];
+const HOME_HEAT = ["#1d8143", "#2fa457", "#5fce7f", "#b2f5c0"];
+const AWAY_HEAT = ["#0f5144", "#0f4756", "#133d6b", "#1c3785"];
 const TILE = 20;
 const BOARDS = ["git push origin main", "LGTM", "works on my machine", "rebase, don't argue", "404: defence not found", "ship it on Friday", "TODO: score", "merge conflict? play on"];
 
@@ -64,7 +66,7 @@ const apart = (a: string, b: string) => {
 };
 export const inkOn = (hex: string) => {
   const [r, g, b] = rgb(hex);
-  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#0c2a17" : "#ffffff";
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? INK : "#ffffff";
 };
 /** If the shirts are too alike, the away side changes. */
 export function resolveKits(home: Kit, away: Kit): [Kit, Kit] {
@@ -78,11 +80,11 @@ function initialFace(name: string) {
   const c = document.createElement("canvas");
   c.width = c.height = 96;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#dfe7e1";
+  g.fillStyle = "#dfe4f2";
   g.beginPath();
   g.arc(48, 48, 48, 0, 7);
   g.fill();
-  g.fillStyle = "#0c2a17";
+  g.fillStyle = INK;
   g.font = "700 50px sans-serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
@@ -138,7 +140,7 @@ function mow(m: Match, as: Assets) {
     as.levels[i] = l;
     const x = i % HEAT.cols, y = Math.floor(i / HEAT.cols);
     const base = BASE[Math.floor(x / 4) % 2];
-    g.fillStyle = "#27853f";
+    g.fillStyle = "#0b4422";
     g.fillRect(x * TILE, y * TILE, TILE, TILE);
     g.fillStyle = l > 0 ? HOME_HEAT[l - 1] : l < 0 ? AWAY_HEAT[-l - 1] : base;
     g.beginPath();
@@ -163,8 +165,12 @@ const arc = (x: number, y: number, r: number, from = 0, to = Math.PI * 2) =>
   });
 
 function pitch(c: CanvasRenderingContext2D, v: View, m: Match, as: Assets) {
-  c.fillStyle = "#1c6b36";
+  c.fillStyle = NIGHT;
   c.fillRect(0, 0, v.w, v.h);
+  // the strip of grass outside the lines
+  const o1 = project(v, -4, -2.4), o2 = project(v, v.g.w + 4, v.g.h + 4);
+  c.fillStyle = "#0a3a1e";
+  c.fillRect(Math.min(o1[0], o2[0]), Math.min(o1[1], o2[1]), Math.abs(o2[0] - o1[0]), Math.abs(o2[1] - o1[1]));
   mow(m, as);
   c.save();
   if (v.tall) {
@@ -177,6 +183,15 @@ function pitch(c: CanvasRenderingContext2D, v: View, m: Match, as: Assets) {
   }
   c.drawImage(as.grass, 0, 0);
   c.restore();
+  // Floodlights: brightest in the middle, falling away to the corners.
+  const [mx, my] = project(v, v.g.w / 2, v.g.h / 2);
+  const far = v.g.w * v.s * 0.62;
+  const light = c.createRadialGradient(mx, my, 0, mx, my, far);
+  light.addColorStop(0, "rgba(214,232,255,.15)");
+  light.addColorStop(0.45, "rgba(180,205,255,.03)");
+  light.addColorStop(1, "rgba(5,8,24,.42)");
+  c.fillStyle = light;
+  c.fillRect(0, 0, v.w, v.h);
 
   c.strokeStyle = LINE;
   c.lineWidth = Math.max(1.5, v.s * 0.14);
@@ -217,9 +232,9 @@ function boards(c: CanvasRenderingContext2D, v: View, as: Assets) {
     const from = i * span, to = from + span;
     const [x0, y0] = v.tall ? project(v, v.g.w + 3.6, from) : project(v, from, -2.6);
     const [x1] = v.tall ? project(v, v.g.w + 3.6, to) : project(v, to, -2.6);
-    c.fillStyle = i % 2 ? "#ffd21f" : "#fbfdf9";
+    c.fillStyle = i % 2 ? "#ffe14a" : "#23327e";
     c.fillRect(x0, y0 - h, x1 - x0, h);
-    c.fillStyle = "#0c2a17";
+    c.fillStyle = i % 2 ? INK : "#fff";
     c.fillText(BOARDS[i % BOARDS.length], (x0 + x1) / 2, y0 - h / 2, (x1 - x0) * 0.92);
   }
 }
@@ -291,16 +306,19 @@ function person(c: CanvasRenderingContext2D, v: View, m: Match, a: Actor, as: As
   const u = Math.max(v.s, 11); // keep faces readable on a phone
   const [x, y] = project(v, a.x, a.y);
   if (x < -u * 4 || x > v.w + u * 4 || y < -u * 2 || y > v.h + u * 6) return;
-  const kit = a.slot === 0 ? { a: a.side === 0 ? "#ffd21f" : "#ff8a3d", b: "#0c2a17", pattern: "plain" as const } : as.kits[a.side];
+  const kit = a.slot === 0 ? { a: a.side === 0 ? "#ffe14a" : "#ff8a3d", b: INK, pattern: "plain" as const } : as.kits[a.side];
   const controlled = m.human && m.control === a.id;
   const speed = Math.hypot(a.vx, a.vy);
 
-  c.fillStyle = "rgba(6,40,18,.32)";
-  c.beginPath();
-  c.ellipse(x, y, u * 0.95, u * 0.42, 0, 0, 7);
-  c.fill();
+  // One shadow for each bank of lights.
+  c.fillStyle = "rgba(2,8,14,.24)";
+  for (const [dx, dy] of [[0, 0], [-0.75, 0.16], [0.75, 0.16]]) {
+    c.beginPath();
+    c.ellipse(x + dx * u, y + dy * u, u * 0.98, u * 0.38, 0, 0, 7);
+    c.fill();
+  }
   if (controlled) {
-    c.strokeStyle = m.streak >= m.streakFull ? "#ff5a36" : "#ffd21f";
+    c.strokeStyle = m.streak >= m.streakFull ? "#ff5a36" : "#ffe14a";
     c.lineWidth = Math.max(2.5, u * 0.18);
     c.beginPath();
     c.ellipse(x, y, u * 1.3, u * 0.62, 0, 0, 7);
@@ -319,7 +337,7 @@ function person(c: CanvasRenderingContext2D, v: View, m: Match, a: Actor, as: As
   c.translate(0, -bob);
   // legs
   const swing = speed > 0.8 ? Math.sin(a.stride) * u * 0.34 : 0;
-  c.strokeStyle = kit.b === "#ffffff" ? "#dfe7e1" : kit.b;
+  c.strokeStyle = kit.b === "#ffffff" ? "#dfe4f2" : kit.b === "#16181d" || kit.b === INK ? "#39415f" : kit.b;
   c.lineWidth = u * 0.3;
   c.lineCap = "round";
   c.beginPath();
@@ -351,16 +369,16 @@ function person(c: CanvasRenderingContext2D, v: View, m: Match, a: Actor, as: As
     const top = y - u * 3.75;
     if (m.charge > 0) {
       const w = u * 3.4;
-      c.fillStyle = "#0c2a17";
+      c.fillStyle = INK;
       c.fillRect(x - w / 2 - 2, top - 5, w + 4, 11);
-      c.fillStyle = m.charge > 0.88 ? "#e4342b" : "#ffd21f";
+      c.fillStyle = m.charge > 0.88 ? "#ff4d63" : "#ffe14a";
       c.fillRect(x - w / 2, top - 3, w * m.charge, 7);
     } else {
       c.font = `700 ${Math.max(11, u * 0.78)}px ${as.font}`;
       c.textAlign = "center";
       c.textBaseline = "alphabetic";
       c.lineWidth = 4;
-      c.strokeStyle = "#0c2a17";
+      c.strokeStyle = INK;
       c.fillStyle = "#fff";
       c.lineJoin = "round";
       c.strokeText(a.info.login, x, top + 3);
@@ -372,7 +390,7 @@ function person(c: CanvasRenderingContext2D, v: View, m: Match, a: Actor, as: As
 function drawBall(c: CanvasRenderingContext2D, v: View, m: Match) {
   const b = m.ball, u = Math.max(v.s, 11);
   const [sx, sy] = project(v, b.x, b.y);
-  c.fillStyle = "rgba(6,40,18,.38)";
+  c.fillStyle = "rgba(2,8,14,.5)";
   c.beginPath();
   c.ellipse(sx, sy, u * 0.42, u * 0.2, 0, 0, 7);
   c.fill();
@@ -388,13 +406,13 @@ function drawBall(c: CanvasRenderingContext2D, v: View, m: Match) {
     c.stroke();
   }
   c.fillStyle = "#fff";
-  c.strokeStyle = "#0c2a17";
+  c.strokeStyle = INK;
   c.lineWidth = Math.max(1.4, u * 0.08);
   c.beginPath();
   c.arc(sx, y, r, 0, 7);
   c.fill();
   c.stroke();
-  c.fillStyle = "#0c2a17";
+  c.fillStyle = INK;
   for (let i = 0; i < 3; i++) {
     const t = b.spin * 0.9 + (i * Math.PI * 2) / 3;
     c.beginPath();

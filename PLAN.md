@@ -15,7 +15,7 @@ Build a football team out of 2 to 11 GitHub users, then actually play with it.
 1. **Pick a captain.** Enter a GitHub username.
 2. **Build a team of 2 to 11.** Draft from real developers, call up a repo's contributors, or sign people one by one.
 3. **Play.** A real-time match, from 2 against 2 up to 11 against 11. Both sides always field the same number, and the pitch shrinks to suit smaller teams. GitHub stats become speed, shooting, passing and tackling.
-4. **Climb the cup.** Beat a club and sign one of its players. Six clubs, each harder.
+4. **Beat somebody real.** Play the people behind a repo, a group of well-known developers, or a friend. Win and you sign one of their players.
 5. **Send a challenge.** The whole team fits in a link. A friend opens it and plays against it.
 
 No accounts. The squad lives in the browser.
@@ -39,8 +39,8 @@ The pitch is a contribution graph: 53 columns, one per week. Squares brighten wh
 | Real developer roster, squad builder for 2 to 11 players, formations, chemistry, kits | Phase 1 |
 | Draft, repo call-ups, sign from a profile | Phase 1 |
 | Playable match, keyboard and touch, half-time team talk, sound | Phase 1 |
-| Cup run with signings | Phase 1 |
-| Penalty shootout for head-to-heads and drawn cup ties | Phase 1 |
+| Any repo's contributors as opponents, signings after a win | Phase 2, replaces the cup and its invented clubs |
+| Automatic penalty shootout for head-to-heads and drawn matches | Phase 2 |
 | Challenge links | Phase 1 |
 | Scout page: tilt card, radar, trophies, playstyles, card designs, export | Phase 1 |
 | Remove sign-in, Vault, Showcase, saved editions, Supabase | Phase 1 |

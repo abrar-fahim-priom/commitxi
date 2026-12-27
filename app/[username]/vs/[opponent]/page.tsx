@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       ...sharePreview({
         title: `${a.card.name} vs ${b.card.name} · Commit XI`,
         // No score: the page plays the match.
-        description: `@${a.card.login} against @${b.card.login}, five penalties each. You take them.`,
+        description: `@${a.card.login} against @${b.card.login}, five penalties each. Their GitHub stats decide it.`,
         path,
         image: `${path}/opengraph-image`,
         alt: `${a.card.name} and ${b.card.name}, head to head`,
@@ -107,5 +107,6 @@ export default async function Page({ params }: Params) {
   after(() => Promise.all([recordScout(), recordScout()])); // a duel is two scouts
 
   const duel = computeDuel(withFlag(a.card), withFlag(b.card));
-  return <Versus duel={duel} />;
+  // Keyed so a new pairing starts from its own face-off.
+  return <Versus key={`${a.card.login}/${b.card.login}`} duel={duel} />;
 }

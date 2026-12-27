@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubById, CLUBS, draftOptions, inRoster, randomClub, ROSTER } from "@/lib/game/clubs";
+import { anyClub, clubById, CLUBS, draftOptions, inRoster, loanTeam, ROSTER } from "@/lib/game/clubs";
 import { mulberry } from "@/lib/game/engine";
 import { emptySlots, FORMATIONS } from "@/lib/game/squad";
 import type { Player } from "@/lib/game/types";
@@ -20,13 +20,14 @@ describe("the roster", () => {
   });
 });
 
-describe("the cup", () => {
-  it("has six clubs, each harder than the last", () => {
+describe("the groups you can play", () => {
+  it("has six, each harder than the last", () => {
     expect(CLUBS).toHaveLength(6);
     expect(new Set(CLUBS.map((c) => c.id)).size).toBe(6);
     const levels = CLUBS.map((c) => c.level);
     expect(levels).toEqual([...new Set(levels)].sort((a, b) => a - b));
-    expect(clubById("kernel")?.name).toBe("Kernel Rovers");
+    expect(clubById("systems")?.name).toBe("Systems XI");
+    expect(CLUBS).toContain(anyClub());
     expect(clubById("nope")).toBeNull();
     expect(clubById(null)).toBeNull();
   });
@@ -54,8 +55,8 @@ describe("the draft", () => {
     const go = () => draftOptions(emptySlots(5), "4-3-3", 2, mulberry(3));
     expect(go()).toEqual(go());
   });
-  it("builds a random opponent of eleven different people", () => {
-    const club = randomClub(mulberry(8));
+  it("lends eleven different people to somebody without a team", () => {
+    const club = loanTeam(mulberry(8));
     expect(club.players.every(Boolean)).toBe(true);
     expect(new Set(logins(club.players)).size).toBe(11);
   });

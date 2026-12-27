@@ -12,7 +12,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Q }): P
   const link = decodeTeam(q);
   if (!link)
     return {
-      ...sharePreview({ title: "Play a match · Commit XI", description: "A football match between GitHub developers. Play it yourself, or press auto-play and watch.", path: "/match" }),
+      ...sharePreview({ title: "Play a match · Commit XI", description: "Take your team against the people behind any GitHub repo. Play it yourself, or press auto-play and watch.", path: "/match" }),
       alternates: { canonical: "/match" },
     };
   const path = "/match?" + q;
@@ -28,5 +28,5 @@ export async function generateMetadata({ searchParams }: { searchParams: Q }): P
 }
 export default async function Page({ searchParams }: { searchParams: Q }) {
   const q = params(await searchParams);
-  return <MatchScreen vs={q.get("vs")} cup={q.get("cup") === "1"} link={decodeTeam(q)} />;
+  return <MatchScreen vs={q.get("vs")} link={decodeTeam(q)} />;
 }

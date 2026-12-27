@@ -1,6 +1,6 @@
 # Contributing to Commit XI
 
-Thanks for wanting to help. Bug fixes, better match play, fairer ratings, new clubs and clearer docs are all welcome.
+Thanks for wanting to help. Bug fixes, better match play, fairer ratings and clearer docs are all welcome.
 
 ## Getting started
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev          # http://localhost:3000
 ```
 
-It runs without any secrets. The built-in developers in `data/roster.json` are enough to build a team, play matches and enter the cup.
+It runs without any secrets. The built-in developers in `data/roster.json` are enough to build a team and play matches.
 
 ### Settings (optional)
 

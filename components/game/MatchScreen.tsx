@@ -1,42 +1,52 @@
 "use client";
+import gsap from "gsap";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { burstConfetti } from "@/lib/confetti";
-import { teamFromLink } from "@/lib/game/api";
-import { clubById, CLUBS, randomClub, ROSTER } from "@/lib/game/clubs";
-import type { Match } from "@/lib/game/engine";
+import { repoOf, teamFromLink, teamFromRepo } from "@/lib/game/api";
+import { anyClub, clubById, CLUBS, loanTeam, ROSTER } from "@/lib/game/clubs";
+import { copyText } from "@/lib/game/copy";
 import { resolveKits } from "@/lib/game/draw";
+import { marks, type Match } from "@/lib/game/engine";
 import * as sound from "@/lib/game/sound";
 import { encodeTeam, readyTeam, teamRating, trim, type TeamLink } from "@/lib/game/squad";
 import { currentSave, owns, save, sign, useSave } from "@/lib/game/store";
 import type { Player, Team } from "@/lib/game/types";
-import { copyText } from "@/lib/game/copy";
-import TrophySprite from "../TrophySprite";
 import Lineup from "./Lineup";
+import MatchCard from "./MatchCard";
 import MatchStage, { Controls } from "./MatchStage";
+import { PlayerTile } from "./PlayerTile";
 import Report from "./Report";
 import Shootout, { type PenSide } from "./Shootout";
-import { PlayerTile } from "./PlayerTile";
+import Stands from "./Stands";
 
-const SHARP = { Friendly: 0.15, Fair: 0.5, Fierce: 0.95 } as const;
+const SHARP = { Gentle: 0.15, Fair: 0.5, Fierce: 0.95 } as const;
 type Sharp = keyof typeof SHARP;
+const REPOS = ["facebook/react", "rust-lang/rust", "vercel/next.js", "python/cpython", "torvalds/linux", "microsoft/vscode"];
 
 const takers = (t: Team) => [...t.players.slice(1).sort((a, b) => b.stats.sho - a.stats.sho), t.players[0]]; // the keeper goes last
 const pens = (t: Team, kit: Team["kit"]): PenSide => ({ name: t.name, kit, takers: takers(t), keeper: t.players[0] });
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export default function MatchScreen({ vs, cup, link }: { vs: string | null; cup: boolean; link: TeamLink | null }) {
+/** Who is on the other side. `whole` teams play as they are: a repo or a friend may bring fewer than eleven. */
+interface Rival { team: Team; whole: boolean; from: string }
+const club = (id: string | null): Rival => {
+  const c = clubById(id) ?? anyClub();
+  return { team: c, whole: false, from: c.id };
+};
+
+export default function MatchScreen({ vs, link }: { vs: string | null; link: TeamLink | null }) {
   const s = useSave();
   if (!s) return <main className="wrap loading">Warming up&hellip;</main>;
   // Keyed so a new opponent starts from a clean slate.
-  return <Fixture key={[vs, cup, link?.logins.join()].join("|")} vs={vs} cup={cup} link={link} />;
+  return <Fixture key={[vs, link?.logins.join()].join("|")} vs={vs} link={link} />;
 }
 
-function Fixture({ vs, cup, link }: { vs: string | null; cup: boolean; link: TeamLink | null }) {
+function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
   const s = useSave()!;
-  // A cup tie is always the round you are on, whatever the address says.
-  const cupClub = cup ? (CLUBS[currentSave().cup.round] ?? null) : null;
-  const [loan] = useState(() => randomClub());
-  const [rival, setAway] = useState<Team | null>(() => (link ? null : (cupClub ?? clubById(vs) ?? randomClub())));
+  const repo = !link && vs?.includes("/") ? repoOf(vs) : null;
+  const [loan] = useState(() => loanTeam());
+  const [rival, setRival] = useState<Rival | null>(() => (link || repo ? null : club(vs)));
   const [stage, setStage] = useState<"before" | "play" | "report" | "pens">("before");
   const [full, setFull] = useState<Match | null>(null);
   const [penScore, setPenScore] = useState<[number, number] | null>(null);
@@ -44,29 +54,47 @@ function Fixture({ vs, cup, link }: { vs: string | null; cup: boolean; link: Tea
   const [sharp, setSharp] = useState<Sharp>("Fair");
   const [prize, setPrize] = useState<Player[] | null>(null);
   const [signed, setSigned] = useState<string | null>(null);
-  const [champion, setChampion] = useState(false);
   const [note, setNote] = useState("");
   const [watch, setWatch] = useState(false);
+  const [scouting, setScouting] = useState("");
+  const [error, setError] = useState("");
+  const asked = useRef(0);
+
+  const play = useCallback(async (source: string) => {
+    const mine = ++asked.current;
+    setError("");
+    setScouting(`Looking up who builds ${repoOf(source)}…`);
+    try {
+      const team = await teamFromRepo(source, (n, of) => mine === asked.current && setScouting(`${n} of ${of} have arrived`));
+      if (mine === asked.current) setRival({ team, whole: true, from: repoOf(source).toLowerCase() });
+    } catch (e) {
+      if (mine !== asked.current) return;
+      setError(`${(e as Error).message} You can still play one of the groups below.`);
+      setRival((r) => r ?? club(null));
+    } finally {
+      if (mine === asked.current) setScouting("");
+    }
+  }, []);
 
   useEffect(() => {
-    if (!link) return;
+    if (!link && !repo) return;
     let on = true;
-    teamFromLink(link, ROSTER.slice(20)).then((t) => on && setAway(t));
+    if (link) teamFromLink(link, ROSTER.slice(20)).then((team) => on && setRival({ team, whole: true, from: "link" }));
+    else queueMicrotask(() => void play(repo!));
     return () => { on = false; };
-  }, [link]);
+  }, [link, repo, play]);
 
   const mine = useMemo(() => readyTeam(s), [s]);
   // Freeze the home side at kick-off so signing a player later cannot restart the match.
   const [frozen, setFrozen] = useState<Team | null>(null);
-  // Both sides field the same number: yours, unless a challenger brought fewer.
+  // Both sides field the same number: yours, unless the opponents brought fewer.
   const home = useMemo<Team>(() => {
     if (frozen) return frozen;
-    const most = link && rival ? rival.players.length : 11;
-    return mine ? trim(mine, most, "best") : trim({ ...loan, name: "Loan team" }, most, "spread");
-  }, [frozen, mine, loan, link, rival]);
+    const most = rival?.whole ? rival.team.players.length : 11;
+    return mine ? trim(mine, most, "best") : trim(loan, most, "spread");
+  }, [frozen, mine, loan, rival]);
   const size = home.players.length;
-  const away = useMemo(() => rival && trim(rival, size, link ? "best" : "spread"), [rival, size, link]);
-  const level = cupClub ? cupClub.level : SHARP[sharp];
+  const away = useMemo(() => rival && trim(rival.team, size, rival.whole ? "best" : "spread"), [rival, size]);
   const kits = away ? resolveKits(home.kit, away.kit) : null;
 
   const settle = useCallback(
@@ -76,34 +104,22 @@ function Fixture({ vs, cup, link }: { vs: string | null; cup: boolean; link: Tea
       save((x) => ({
         record: { won: x.record.won + (won ? 1 : 0), drawn: x.record.drawn + (drawn ? 1 : 0), lost: x.record.lost + (!won && !drawn ? 1 : 0) },
       }));
-      if (!cupClub || !won) return;
-      const last = cupClub.id === CLUBS[CLUBS.length - 1].id;
-      save((x) => ({
-        cup: { ...x.cup, round: x.cup.round + 1, results: [...x.cup.results, { club: cupClub.id, score, ...(p ? { pens: p } : null) }] },
-        cups: x.cups + (last ? 1 : 0),
-      }));
-      setChampion(last);
-      burstConfetti([home.kit.a, home.kit.b, "#ffd21f"]);
-      const free = cupClub.players.filter((q) => !owns(currentSave(), q.login));
+      if (!won || !away) return;
+      burstConfetti([home.kit.a, home.kit.b, "#ffe14a"]);
+      const free = away.players.filter((q) => !owns(currentSave(), q.login));
       const best = [...free].sort((a, b) => b.ovr - a.ovr)[0];
       const rest = free.filter((q) => q !== best).sort(() => Math.random() - 0.5).slice(0, 2);
       setPrize(best ? [best, ...rest] : []);
     },
-    [cupClub, home.kit],
+    [away, home.kit],
   );
+  const onFull = useCallback((m: Match) => {
+    setFull(m);
+    settle([...m.score], null);
+    setStage("report");
+  }, [settle]);
 
-  const onFull = useCallback(
-    (m: Match) => {
-      setFull(m);
-      if (cupClub && m.score[0] === m.score[1]) setStage("pens");
-      else {
-        settle([...m.score], null);
-        setStage("report");
-      }
-    },
-    [cupClub, settle],
-  );
-
+  useEffect(() => { window.scrollTo(0, 0); }, [stage]);
   const kickOff = (auto: boolean) => {
     sound.startSound();
     setWatch(auto);
@@ -116,23 +132,15 @@ function Fixture({ vs, cup, link }: { vs: string | null; cup: boolean; link: Tea
     setFrozen(null);
     setPrize(null);
     setSigned(null);
+    setNote("");
     setSeed(Math.floor(Math.random() * 1e9));
     setStage("before");
-    if (!link && !cupClub && !clubById(vs)) setAway(randomClub());
   };
 
-  if (cup && !cupClub && stage === "before")
-    return (
-      <main className="wrap notice">
-        <h1>You already won it.</h1>
-        <p>Start another run from the cup page.</p>
-        <Link className="btn" href="/cup">Go to the cup</Link>
-      </main>
-    );
-  if (!away) return <main className="wrap loading">Scouting {link?.name}&hellip;</main>;
+  if (!away) return <main className="wrap loading"><h1 className="page-title">{link ? link.name : repo}</h1><p role="status">{scouting || `Scouting ${link?.name ?? repo}…`}</p></main>;
 
   if (stage === "play")
-    return <MatchStage home={home} away={away} level={level} seed={seed} watch={watch} onFull={onFull} />;
+    return <MatchStage home={home} away={away} level={SHARP[sharp]} seed={seed} watch={watch} onFull={onFull} />;
 
   if (stage === "pens" && kits)
     return (
@@ -142,110 +150,165 @@ function Fixture({ vs, cup, link }: { vs: string | null; cup: boolean; link: Tea
           sides={[pens(home, kits[0]), pens(away, kits[1])]}
           onEnd={(p) => {
             setPenScore(p);
-            if (cupClub) settle([...full!.score], p);
+            // The draw was already counted, so take it back before counting this.
+            save((x) => ({ record: { ...x.record, drawn: Math.max(0, x.record.drawn - 1) } }));
+            settle([...full!.score], p);
             setStage("report");
           }}
         />
       </main>
     );
 
-  if (stage === "report" && full) {
-    const [a, b] = full.score;
-    const won = a > b || (!!penScore && penScore[0] > penScore[1]);
-    const drawn = a === b && !penScore;
+  if (stage === "report" && full)
     return (
-      <main className="wrap">
-        <div className="result">
-          {champion && <TrophySprite sprite="world_cup" size={150} />}
-          <h1>{champion ? "You won the cup." : won ? "You win." : drawn ? "A draw." : "You lose."}</h1>
-          <p className="big-score">
-            <span>{home.name}</span><b>{a}:{b}</b><span>{away.name}</span>
-          </p>
-          {penScore && <p>{penScore[0]}:{penScore[1]} on penalties</p>}
-          <div className="row">
-            {cupClub && won ? (
-              <Link className="btn" href="/cup">{champion ? "See the trophy" : "Next round"}</Link>
-            ) : (
-              <button className="btn" onClick={again}>{cupClub ? "Replay the tie" : "Play again"}</button>
-            )}
-            {drawn && !cupClub && <button className="btn alt" onClick={() => setStage("pens")}>Settle it on penalties</button>}
-            <Link className="btn alt" href="/squad">Change the team</Link>
-            <button
-              className="btn alt"
-              onClick={async () => setNote((await copyText(location.origin + "/match?" + encodeTeam(home))) ? "Challenge link copied. Whoever opens it plays against your team." : "Could not copy the link.")}
-            >
-              Challenge a friend
-            </button>
-          </div>
-          <p role="status">{note}</p>
-        </div>
+      <Result m={full} home={home} away={away} penScore={penScore}>
+        {full.score[0] === full.score[1] && !penScore && <button className="btn" onClick={() => setStage("pens")}>Settle it on penalties</button>}
+        <button className={"btn" + (full.score[0] === full.score[1] && !penScore ? " alt" : "")} onClick={again}>Play again</button>
+        <Link className="btn alt" href="/squad">Change the team</Link>
+        <button
+          className="btn alt"
+          onClick={async () => setNote((await copyText(location.origin + "/match?" + encodeTeam(home))) ? "Challenge link copied. Whoever opens it plays against your team." : "Could not copy the link.")}
+        >
+          Challenge a friend
+        </button>
+        <p role="status" className="full-row">{note}</p>
         {prize && prize.length > 0 && (
           <section className="prize">
-            <h2>{signed ? `${signed} joins you.` : `Sign one player from ${away.name}`}</h2>
+            <h2>{signed ? `${signed} joins you` : `Take one of ${away.name}`}</h2>
+            <p>{signed ? <>They have joined your squad. <Link href="/squad">See your team</Link></> : "You won, so one of them switches sides."}</p>
             <div className="offers">
               {prize.map((p) => (
-                <PlayerTile
-                  key={p.login}
-                  player={p}
-                  disabled={!!signed}
-                  chosen={signed === p.login}
-                  onPick={() => {
-                    sign(p);
-                    setSigned(p.login);
-                    save((x) => ({ cup: { ...x.cup, signed: [...x.cup.signed, p.login] } }));
-                  }}
-                />
+                <PlayerTile key={p.login} player={p} disabled={!!signed} chosen={signed === p.login} onPick={() => { sign(p); setSigned(p.login); }} />
               ))}
             </div>
-            {signed && <p>They are on your bench. <Link href="/squad">Put them in the team</Link></p>}
           </section>
         )}
         <Report m={full} seed={seed} />
-      </main>
+      </Result>
     );
-  }
 
   return (
-    <main className="wrap">
-      <h1 className="page-title">
-        {link ? `${away.name} have challenged you` : cupClub ? `Cup, round ${s.cup.round + 1} of ${CLUBS.length}` : "Friendly"}
-      </h1>
-      {!mine && (
-        <p className="tip">
-          You have no team yet, so here are some players on loan. <Link href="/squad">Build your own</Link> any time. Two people are enough.
-        </p>
-      )}
-      <div className="fixture">
-        <Lineup team={home} label="You" />
-        <div className="kick">
-          {!cupClub && (
-            <fieldset>
-              <legend>Opponent</legend>
-              {(Object.keys(SHARP) as Sharp[]).map((k) => (
-                <label key={k}><input type="radio" name="sharp" checked={sharp === k} onChange={() => setSharp(k)} />{k}</label>
-              ))}
-            </fieldset>
-          )}
-          <div className="start">
-            <button className="btn big" onClick={() => kickOff(false)}>Kick off</button>
-            <button className="btn alt" onClick={() => kickOff(true)}>Auto-play: just watch</button>
-          </div>
-          <p className="odds">{size} against {size}. {odds(home, away)}</p>
-          <Controls />
-        </div>
-        <Lineup team={away} label={cupClub?.blurb ? undefined : "Them"} />
+    <main className="match-page">
+      <FaceOff home={home} away={away} captain={mine ? s.captain : null} busy={!!scouting}>
+        <button className="btn big" onClick={() => kickOff(false)} disabled={!!scouting}>Kick off</button>
+        <button className="btn alt" onClick={() => kickOff(true)} disabled={!!scouting}>Auto-play</button>
+        <fieldset>
+          <legend className="sr-only">How sharp are they?</legend>
+          {(Object.keys(SHARP) as Sharp[]).map((k) => (
+            <label key={k}><input type="radio" name="sharp" checked={sharp === k} onChange={() => setSharp(k)} />{k}</label>
+          ))}
+        </fieldset>
+        <p className="odds">{size} against {size}. {odds(home, away)}</p>
+        {repo && error && <p className="odds">GitHub would not send {repoOf(repo)}, so {away.name} are here instead.</p>}
+      </FaceOff>
+
+      <div className="wrap below">
+        {!mine && <p className="tip">You are borrowing the Loan XI. <Link href="/squad">Build your own team</Link>: two people are enough.</p>}
+        {link ? (
+          <section className="opponents"><h2>{link.name} challenged you</h2><p>This is a friend&rsquo;s team. Beat them and you can take one of their players. <Link href="/match">Play somebody else</Link></p></section>
+        ) : (
+          <section className="opponents">
+            <div>
+              <h2>Play the people behind a repo</h2>
+              <p>Its top contributors turn out against you, with their real stats.</p>
+              <form
+                className="inline"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const v = String(new FormData(e.currentTarget).get("repo")).trim();
+                  if (v) void play(v);
+                }}
+              >
+                <input name="repo" placeholder="owner/repo" aria-label="GitHub repository" required autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+                <button className="btn alt" disabled={!!scouting}>Bring them on</button>
+              </form>
+              <div className="chips">
+                {REPOS.map((r) => <button key={r} className="chip" aria-pressed={rival?.from === r} disabled={!!scouting} onClick={() => void play(r)}>{r}</button>)}
+              </div>
+              <p role="status" className="status">{scouting}</p>
+              {error && <p role="alert" className="error">{error}</p>}
+            </div>
+            <div>
+              <h2>Or a team of familiar names</h2>
+              <ul className="groups">
+                {CLUBS.map((c) => (
+                  <li key={c.id}>
+                    <button aria-pressed={rival?.from === c.id} disabled={!!scouting} onClick={() => { setError(""); setRival(club(c.id)); }}>
+                      <span className="faces" aria-hidden>{[...c.players].sort((a, b) => b.ovr - a.ovr).slice(0, 4).map((p) => <img key={p.login} src={p.avatar} alt="" width={34} height={34} loading="lazy" />)}</span>
+                      <b>{c.name}</b>
+                      <em>{teamRating(c.players, c.formation)}</em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+        <details className="how"><summary>How to play</summary><Controls /></details>
       </div>
-      {!cupClub && !link && (
-        <section className="others">
-          <h2>Or play someone else</h2>
-          <div className="row">
-            {CLUBS.map((c) => (
-              <Link key={c.id} className="chip" href={"/match?vs=" + c.id}>{c.name} <b>{teamRating(c.players, c.formation)}</b></Link>
-            ))}
-            <button className="chip" onClick={() => setAway(randomClub())}>Random team</button>
-          </div>
-        </section>
-      )}
+    </main>
+  );
+}
+
+function FaceOff({ home, away, captain, busy, children }: { home: Team; away: Team; captain: string | null; busy: boolean; children: React.ReactNode }) {
+  const root = useRef<HTMLElement>(null);
+  const key = away.name + away.players.map((p) => p.login).join();
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const all = first.current;
+    first.current = false;
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      if (all) tl.from('[data-side="home"] .lead-card', { x: -260, rotate: -14, opacity: 0, duration: 0.8 }, 0)
+        .from('[data-side="home"] .hand-cards li', { y: 90, opacity: 0, duration: 0.5, stagger: 0.035 }, 0.25)
+        .from(".clash > b", { scale: 3, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 0.35);
+      tl.from('[data-side="away"] .lead-card', { x: 260, rotate: 14, opacity: 0, duration: 0.8 }, all ? 0.12 : 0)
+        .from('[data-side="away"] .hand-cards li', { y: 90, opacity: 0, duration: 0.5, stagger: 0.035 }, all ? 0.35 : 0.15);
+    }, root);
+    return () => ctx.revert();
+  }, [key]);
+  return (
+    <section className="clash-stage" ref={root} aria-busy={busy} style={{ "--home": home.kit.a, "--away": away.kit.a } as React.CSSProperties}>
+      <h1 className="sr-only">{home.name} against {away.name}</h1>
+      <div className="night" aria-hidden><Stands words={`${home.name}  v  ${away.name}`} /><div className="lawn" /></div>
+      <Lineup team={home} side="home" star={captain} />
+      <div className="clash">
+        <b aria-hidden>VS</b>
+        {children}
+      </div>
+      <Lineup key={key} team={away} side="away" />
+    </section>
+  );
+}
+
+function Result({ m, home, away, penScore, children }: { m: Match; home: Team; away: Team; penScore: [number, number] | null; children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [a, b] = m.score;
+  const won = a > b || (!!penScore && penScore[0] > penScore[1]);
+  const drawn = a === b && !penScore;
+  const [mvp] = useState(() => marks(m)[0]);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const ctx = gsap.context(() => {
+      gsap.timeline({ defaults: { ease: "power3.out" } })
+        .from("h1", { scale: 1.8, opacity: 0, duration: 0.5, ease: "back.out(1.4)" })
+        .from(".big-score > *", { y: 40, opacity: 0, duration: 0.45, stagger: 0.08 }, 0.2)
+        .from(".hero-card", { rotateY: 200, y: 120, opacity: 0, duration: 1.1, transformPerspective: 900 }, 0.35);
+    }, root);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <main className="wrap">
+      <div className="result" ref={root} style={{ "--home": (won || drawn ? home : away).kit.a } as React.CSSProperties}>
+        <div>
+          <h1>{won ? "You win" : drawn ? "A draw" : "You lose"}</h1>
+          <p className="big-score"><span>{home.name}</span><b>{a}:{b}</b><span>{away.name}</span></p>
+          {penScore && <p className="pen-line">{penScore[0]}:{penScore[1]} on penalties</p>}
+        </div>
+        <figure className="hero-card"><MatchCard player={mvp.actor.info} full /><figcaption>Player of the match, {mvp.mark.toFixed(1)}</figcaption></figure>
+      </div>
+      <div className="after">{children}</div>
     </main>
   );
 }
