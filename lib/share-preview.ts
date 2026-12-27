@@ -20,6 +20,6 @@ const CARD_KEYS = ["style", "color", "number", "country", "finish", "motto"];
 export function cardQuery(q: Record<string, string | string[] | undefined>) {
   const out = new URLSearchParams();
   for (const k of CARD_KEYS) if (typeof q[k] === "string" && q[k]) out.set(k, q[k].slice(0, 60));
-  if(q.combined==="1")out.set("combined","1");
+  if (q.combined === "0" || q.combined === "1") out.set("combined", q.combined);
   return out.size ? "?" + out : "";
 }

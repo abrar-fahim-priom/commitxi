@@ -1,3 +1,4 @@
+import { publicEdition } from "@/lib/github/combined";
 import { playerPoster } from "@/lib/og/poster";
 import { loadCard } from "@/lib/scout";
 import { design } from "@/lib/xi/card";
@@ -7,7 +8,9 @@ import { design } from "@/lib/xi/card";
 // options. It is not under /api, which robots.txt closes to link crawlers.
 export const runtime = "nodejs";
 export async function GET(req: Request, { params }: { params: Promise<{ username: string }> }) {
-  const res = await loadCard((await params).username, new URL(req.url).searchParams.get("combined"));
+  const { username } = await params;
+  const q = new URL(req.url).searchParams;
+  const res = await loadCard(username, publicEdition(username, q.get("combined")));
   if ("error" in res) return Response.redirect(new URL("/opengraph-image", req.url), 302);
-  return playerPoster(res.card, design(res.card, new URL(req.url).searchParams));
+  return playerPoster(res.card, design(res.card, q));
 }

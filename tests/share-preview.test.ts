@@ -1,3 +1,4 @@
+import { publicEdition } from "@/lib/github/combined";
 import { expect, it } from "vitest";
 import { cardQuery, sharePreview } from "@/lib/share-preview";
 
@@ -18,3 +19,14 @@ it("keeps only what changes the look of a card", () => {
 it("keeps the combined edition in a social image URL",()=>{
  expect(cardQuery({combined:"1",style:"Signature"})).toBe("?style=Signature&combined=1")
 })
+
+it("defaults only Abrar's public card and poster to combined stats", () => {
+  for (const handle of ["abrar-fahim-priom", "@Abrar-Fahim-Priom"]) {
+    expect(publicEdition(handle)).toBe("1");
+    expect(publicEdition(handle, null)).toBe("1");
+    expect(publicEdition(handle, "1")).toBe("1");
+    expect(cardQuery({ combined: publicEdition(handle, "0") })).toBe("?combined=0");
+  }
+  expect(publicEdition("abrarfahim-hubxpert")).toBeUndefined();
+  expect(publicEdition("torvalds", "1")).toBeUndefined();
+});

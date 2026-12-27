@@ -21,7 +21,7 @@ The pitch is a contribution graph with 53 columns, one for each week of the year
 
 Use `https://commitxi.vercel.app/torvalds` or `https://commitxi.vercel.app/?username=torvalds`. Both open the same player and include a personalized preview for social platforms. The image alone is available at `/torvalds/preview`.
 
-The portfolio edition at `/abrar-fahim-priom?combined=1` combines personal and work activity before scoring. The same flag works for the PNG, preview and card API. Daily counts are summed by date, active dates count once, and language rankings count each shared repository once. Followers are summed per account. Each individual profile stays available for matches.
+The default profile at `/abrar-fahim-priom` combines personal and work activity before scoring. Append `?combined=0` for the personal profile alone. These defaults also apply to the PNG and share preview. The game API continues to use individual accounts unless given `?combined=1`. Daily counts are summed by date, active dates count once, and language rankings count each shared repository once. Followers are summed per account. Each individual profile stays available for matches.
 
 ### Controls
 

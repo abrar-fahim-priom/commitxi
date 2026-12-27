@@ -3,6 +3,13 @@ import type { YearBreakdown } from "../scoring/types";
 
 export const PERSONAL = "abrar-fahim-priom";
 export const WORK = "abrarfahim-hubxpert";
+// Only public profile pages and their images default to the combined edition.
+// Matches and squad lookups still use the individual GitHub accounts.
+export function publicEdition(login: string, value?: unknown) {
+  if (login.trim().toLowerCase().replace(/^@/, "") !== PERSONAL) return undefined;
+  return value === "0" ? "0" : "1";
+}
+
 export function wantsCombined(login: string, value: unknown) {
   return login.toLowerCase().replace(/^@/, "") === PERSONAL && value === "1";
 }

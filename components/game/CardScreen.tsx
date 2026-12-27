@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { publicEdition } from "@/lib/github/combined";
 import {playerPath} from "@/lib/share-preview";
 import { SITE } from "@/config/site";
 import dynamic from "next/dynamic";
@@ -131,7 +132,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
     setBusy(false);
   };
   const share = async (embed: boolean) => {
-    const q = "?" + query(d) + (c.combined ? "&combined=1" : "") + (back ? "&side=back" : "");
+    const q = "?" + query(d) + (publicEdition(c.login) && !c.combined ? "&combined=0" : "") + (back ? "&side=back" : "");
     const url = SITE + (embed ? "/"+c.login+".png" : playerPath(c.login)) + q;
     const text = embed ? `<img src="${url.replaceAll("&", "&amp;")}" alt="${c.login} on Commit XI" width="270">` : url;
     setNote((await copyText(text)) ? (embed ? "Embed code copied. Paste it into your README." : "Link copied. It opens this exact card.") : text);
@@ -170,7 +171,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
           <div className="own-do hero-in">
             <a className="btn big" href="#skills">Explore stats ↓</a>
             {c.combined ? <div className="account-pair">
-              {c.combined.map(p=><a key={p.login} href={playerPath(p.login)}>@{p.login}<b>{p.contributions.toLocaleString("en")} contributions ↗</b></a>)}
+              {c.combined.map(p=><a key={p.login} href={playerPath(p.login)+(publicEdition(p.login) ? "?combined=0" : "")}>@{p.login}<b>{p.contributions.toLocaleString("en")} contributions ↗</b></a>)}
               <small>One rating across both accounts. Shared active dates count once. Open either profile to play.</small>
             </div> : <><button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
             <form
