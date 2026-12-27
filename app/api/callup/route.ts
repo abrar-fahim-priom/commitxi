@@ -1,3 +1,4 @@
+import { isFounder, PERSONAL } from "@/lib/identity";
 import { pickToken } from "@/lib/github/tokens";
 
 // Who to call up: a repository's top contributors ("facebook/react") or the
@@ -31,10 +32,10 @@ export async function GET(req: Request) {
       return Response.json({ error: "GitHub is rate-limiting us. Try again in a few minutes." }, { status: 429 });
     if (!res.ok) throw new Error(String(res.status));
     const list = res.status === 204 ? [] : ((await res.json()) as { login?: string; type?: string }[]);
-    const logins = list
+    const candidates = list
       .filter((p) => p.login && p.type === "User" && !/(\[bot\]|-bot)$|^bot-/i.test(p.login))
-      .map((p) => p.login!)
-      .slice(0, LIMIT);
+      .map((p) => isFounder(p.login!) ? PERSONAL : p.login!);
+    const logins = [...new Set(candidates)].slice(0, LIMIT);
     return Response.json({ logins }, { headers: { "Cache-Control": "public, max-age=600, s-maxage=3600" } });
   } catch {
     return Response.json({ error: "Could not reach GitHub. Try again in a moment." }, { status: 502 });

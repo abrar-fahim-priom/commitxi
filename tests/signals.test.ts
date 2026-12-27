@@ -88,7 +88,7 @@ describe("signalsFromPayload — language diversity", () => {
   });
 });
 
-import { combineProfiles, wantsCombined } from "@/lib/github/combined";
+import { combineProfiles } from "@/lib/github/combined";
 describe("portfolio profile",()=>{
  const a=payload({login:"abrar-fahim-priom",databaseId:130240077,calendar:[["2026-01-01",2],["2026-01-02",0]],languageNames:["org/a"],languageRepos:[{language:"Go"}],years:[{year:2026,commits:2,prs:0,reviews:0,issues:0,restricted:0}],lifetimeContributions:2,recentCommits:2})
  const b=payload({login:"abrarfahim-hubxpert",databaseId:254402759,calendar:[["2026-01-01",1],["2026-01-02",3]],languageNames:["org/A","org/B"],languageRepos:[{language:"Go"},{language:"Python"}],years:[{year:2026,commits:1,prs:0,reviews:0,issues:0,restricted:3}],lifetimeContributions:4,recentCommits:1,recentRestricted:3})
@@ -100,10 +100,8 @@ describe("portfolio profile",()=>{
  expect(signalsFromPayload(combined,NOW)).toMatchObject({languages:2,active_days_recent:2,recent_contributions:6,total_contributions_lifetime:6})
  expect(a.years[0].commits).toBe(2)
  })
- it("keeps single profiles separate and checks both identities",()=>{
- expect(wantsCombined(a.login,"1")).toBe(true)
- expect(wantsCombined(a.login,null)).toBe(false)
- expect(wantsCombined("torvalds","1")).toBe(false)
+ it("checks both identities before merging",()=>{
+ expect(()=>combineProfiles({...a,databaseId:1},b)).toThrow()
  expect(()=>combineProfiles(a,{...b,databaseId:1})).toThrow()
  })
 })

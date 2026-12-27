@@ -2,9 +2,10 @@ import { it, expect } from "vitest";
 import { STATS } from "@/lib/scoring/constants";
 import { cabinet, drill, frame, press, tick } from "@/lib/game/training";
 import { SAMPLE_CARDS } from "@/lib/github/samples";
-import { inRoster } from "@/lib/game/clubs";
+import { isFounder, PERSONAL, WORK } from "@/lib/identity";
+import { ROSTER, inRoster } from "@/lib/game/clubs";
 import { design, FIFA, SIGNATURE } from "@/lib/xi/card";
-it("defaults to FIFA, keeps explicit styles and has both Abrar profiles", () => {
+it("defaults to FIFA, keeps explicit styles and shows one combined founder card", () => {
   expect(design(SAMPLE_CARDS[0]).family).toBe(FIFA);
   expect(
     design(SAMPLE_CARDS[0], new URLSearchParams("style=Signature")).family,
@@ -12,8 +13,9 @@ it("defaults to FIFA, keeps explicit styles and has both Abrar profiles", () => 
   expect(
     design(SAMPLE_CARDS[0], new URLSearchParams("style=Matchday")).family,
   ).toBe(0);
-  for (const name of ["abrar-fahim-priom", "abrarfahim-hubxpert"])
-    expect(inRoster(name)?.login).toBe(name);
+  expect(ROSTER.filter(p => isFounder(p.login))).toHaveLength(1);
+  expect(inRoster(WORK)).toBe(inRoster(PERSONAL));
+  expect(inRoster(PERSONAL)).toMatchObject({ login: PERSONAL, combined: true });
 });
 it.each(STATS)("finishes %s on time and locks scores", (k) => {
   const r = drill(k, 70);

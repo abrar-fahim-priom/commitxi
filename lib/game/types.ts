@@ -3,6 +3,7 @@ import type { Card, Finish, Position, Stats } from "../scoring/types";
 /** The slice of a Card the game needs. Small enough to bake, store and pass around. */
 export interface Player {
   login: string;
+  combined?: true;
   name: string;
   avatar: string;
   country: string;
@@ -16,6 +17,7 @@ export interface Player {
 
 export const toPlayer = (c: Card): Player => ({
   login: c.login,
+  ...(c.combined ? { combined: true } : {}),
   name: c.name,
   avatar: c.avatarUrl,
   country: c.country,

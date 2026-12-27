@@ -1,4 +1,3 @@
-import { publicEdition } from "@/lib/github/combined";
 import { playerPoster } from "@/lib/og/poster";
 import { loadCard } from "@/lib/scout";
 import { design } from "@/lib/xi/card";
@@ -10,7 +9,7 @@ export const runtime = "nodejs";
 export async function GET(req: Request, { params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
   const q = new URL(req.url).searchParams;
-  const res = await loadCard(username, publicEdition(username, q.get("combined")));
+  const res = await loadCard(username);
   if ("error" in res) return Response.redirect(new URL("/opengraph-image", req.url), 302);
   return playerPoster(res.card, design(res.card, q));
 }

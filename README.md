@@ -12,6 +12,7 @@ Pick 2 to 11 developers. Their public GitHub stats become speed, finishing, pass
 - **Pick real opponents.** Play against the contributors of any GitHub repository, a group of well-known developers, or a friend's team. Beat them and you sign one of their players. A draw can go to penalties.
 - **Settle it from the spot.** Put two developers head to head at `/<username>/vs/<username>`. The penalties play themselves, and their stats decide them.
 - **Send a challenge.** Your whole team fits in a link. Anyone who opens it can play against you.
+- **[Build custom teams](https://commitxi.vercel.app/match?custom=1).** Search GitHub, add players to Home or Away and review the lineups before kickoff. Play 2v2 through 11v11 or choose a club as your opponent. Your saved squad stays intact.
 - **See a player card.** Every GitHub user has one at `/<username>`, with an image at `/<username>.png`. The rating decides the design, from Squad up to Hall of fame, and each one is drawn from something on GitHub: a contribution graph, branches, a streak, a year of commits. FIFA is the default. Switch to eFootball or add `?style=Matchday` to a card link.
 - **Explore a profile.** Select a skill on the radar to see its GitHub inputs, play six optional drills, compare players, and export a vertical highlight. Personal bests stay in your browser. Live profiles also show daily and weekly activity when GitHub returns a contribution calendar.
 
@@ -21,7 +22,7 @@ The pitch is a contribution graph with 53 columns, one for each week of the year
 
 Use `https://commitxi.vercel.app/torvalds` or `https://commitxi.vercel.app/?username=torvalds`. Both open the same player and include a personalized preview for social platforms. The image alone is available at `/torvalds/preview`.
 
-The default profile at `/abrar-fahim-priom` combines personal and work activity before scoring. Append `?combined=0` for the personal profile alone. These defaults also apply to the PNG and share preview. The game API continues to use individual accounts unless given `?combined=1`. Daily counts are summed by date, active dates count once, and language rankings count each shared repository once. Followers are summed per account. Each individual profile stays available for matches.
+Both `/abrar-fahim-priom` and `/abrarfahim-hubxpert` resolve to the same combined player in search, matches, the card API, PNGs and share previews. Legacy `?combined` switches no longer change the stats. Daily counts are summed by date, active dates count once, and language rankings count each shared repository once. Followers are summed per account.
 
 ### Controls
 

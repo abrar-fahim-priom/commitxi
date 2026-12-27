@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { callUp, scoutMany, scoutPlayer } from "@/lib/game/api";
+import { canonicalLogin, isFounder, WORK } from "@/lib/identity";
 import { draftOptions, ROSTER } from "@/lib/game/clubs";
 import { copyText } from "@/lib/game/copy";
 import {
@@ -440,9 +441,9 @@ function Picker({ s, index, onClose, onMove }: { s: Save; index: number; onClose
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const inTeam = (p: Player) => s.players.some((x) => x && same(x.login, p.login));
-  const text = q.trim().toLowerCase();
+  const text = canonicalLogin(q);
   const list = ROSTER.filter((p) => !inTeam(p) && !s.bench.some((b) => same(b.login, p.login)))
-    .filter((p) => !text || p.login.toLowerCase().includes(text) || p.name.toLowerCase().includes(text) || p.lang?.toLowerCase() === text)
+    .filter((p) => !text || p.login.toLowerCase().includes(text) || (isFounder(p.login) && WORK.includes(text)) || p.name.toLowerCase().includes(text) || p.lang?.toLowerCase() === text)
     .sort((a, b) => ratingAt(b, role) - ratingAt(a, role))
     .slice(0, 40);
   const choose = (p: Player) => {

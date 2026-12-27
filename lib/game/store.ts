@@ -1,5 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { canonicalLogin, isFounder, PERSONAL } from "../identity";
+import { inRoster } from "./clubs";
 import { emptySlots, FORMATIONS, MAX_TEAM, MIN_TEAM, reshuffle, same, shape } from "./squad";
 import type { FormationName, Kit, Player } from "./types";
 
@@ -34,12 +36,32 @@ export const EMPTY: Save = {
 let state: Save | null = null;
 const listeners = new Set<() => void>();
 
+// Replace the old individual cards on load. Starters take precedence over the bench,
+// and merging two accounts leaves an open slot rather than moving teammates.
+function normalizeSquad(s: Save): Save {
+  const seen = new Set<string>();
+  const take = (p: Player | null): Player | null => {
+    if (!p) return null;
+    const key = canonicalLogin(p.login);
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if (key === PERSONAL && (!p.combined || p.login !== PERSONAL)) return inRoster(PERSONAL);
+    return p;
+  };
+  return {
+    ...s,
+    captain: s.captain && isFounder(s.captain) ? PERSONAL : s.captain,
+    players: s.players.map(take),
+    bench: s.bench.map(take).filter((p) => p !== null),
+  };
+}
+
 function read(): Save {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (s?.v === 1 && Array.isArray(s.players) && s.players.length >= MIN_TEAM && s.players.length <= MAX_TEAM && Object.hasOwn(FORMATIONS, s.formation))
       // Only the fields in use: older saves also carry a cup run.
-      return { ...(Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, s[k] ?? v])) as unknown as Save), cards: s.cards === "efootball" ? "efootball" : "fifa" };
+      return normalizeSquad({ ...(Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, s[k] ?? v])) as unknown as Save), cards: s.cards === "efootball" ? "efootball" : "fifa" });
   } catch {
     /* unreadable or blocked storage: start fresh */
   }
@@ -48,7 +70,9 @@ function read(): Save {
 const get = () => (state ??= read());
 export function save(patch: Partial<Save> | ((s: Save) => Partial<Save>)) {
   const s = get();
-  state = { ...s, ...(typeof patch === "function" ? patch(s) : patch) };
+  const changes = typeof patch === "function" ? patch(s) : patch;
+  const next = { ...s, ...changes };
+  state = changes.players || changes.bench || changes.captain ? normalizeSquad(next) : next;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {

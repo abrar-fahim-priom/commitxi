@@ -1,4 +1,5 @@
 import type { Position } from "../scoring/types";
+import { canonicalLogin, isFounder, PERSONAL } from "../identity";
 import type { FormationName, Kit, Pattern, Player, Team } from "./types";
 import { PATTERNS } from "./types";
 
@@ -129,7 +130,7 @@ export function teamRating(players: (Player | null)[], f: FormationName): number
 }
 
 export const isComplete = (p: (Player | null)[]): p is Player[] => p.length >= MIN_TEAM && p.every(Boolean);
-export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const same = (a: string, b: string) => canonicalLogin(a) === canonicalLogin(b);
 
 /** Fill the empty slots from a pool, hardest-to-cover slots first. Already-placed players stay put. */
 export function autoFill(
@@ -200,12 +201,17 @@ export function cleanName(s: string) {
   return s.replace(/[^\p{L}\p{N} .'&-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 22).trim();
 }
 
+// Old links may list both accounts. Keep one slot and preserve other players' spelling.
+export function teamLogins(logins: string[]): string[] {
+  return [...new Set(logins.map((l) => isFounder(l) ? PERSONAL : l))];
+}
+
 export function encodeTeam(t: Team): string {
   return new URLSearchParams({
     n: t.name,
     k: [t.kit.a.slice(1), t.kit.b.slice(1), PATTERNS.indexOf(t.kit.pattern)].join("."),
     f: t.formation,
-    xi: t.players.map((p) => p.login).join("."),
+    xi: teamLogins(t.players.map((p) => p.login)).join("."),
   }).toString();
 }
 
@@ -217,9 +223,11 @@ export interface TeamLink {
 }
 /** Only logins travel in a link. Ratings are looked up again, so nobody can hand-edit a 99. */
 export function decodeTeam(q: URLSearchParams): TeamLink | null {
-  const logins = (q.get("xi") ?? "").split(".");
-  const unique = new Set(logins.map((l) => l.toLowerCase()));
-  if (logins.length < MIN_TEAM || logins.length > MAX_TEAM || unique.size !== logins.length || !logins.every((l) => LOGIN.test(l))) return null;
+  const raw = (q.get("xi") ?? "").split(".");
+  const unique = new Set(raw.map((l) => l.toLowerCase()));
+  if (raw.length > MAX_TEAM || unique.size !== raw.length || !raw.every((l) => LOGIN.test(l))) return null;
+  const logins = teamLogins(raw);
+  if (logins.length < MIN_TEAM) return null;
   const f = q.get("f") as FormationName;
   const [a, b, p] = (q.get("k") ?? "").split(".");
   return {

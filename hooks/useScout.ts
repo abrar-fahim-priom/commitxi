@@ -1,10 +1,11 @@
 "use client";
 
+import { canonicalLogin, isFounder } from "@/lib/identity";
 import { useState } from "react";
 import type { Card } from "@/lib/scoring/types";
 
 const TTL = 3 * 60 * 60 * 1000;
-const cacheKey = (login: string) => `gitfut:card:${login.toLowerCase()}`;
+const cacheKey = (login: string) => `gitfut:card:${isFounder(login) ? "combined:" + canonicalLogin(login) : login.toLowerCase()}`;
 
 function readCache(login: string): Card | null {
   try {
@@ -32,7 +33,7 @@ export function useScout() {
 
   const scout = async (name: string): Promise<boolean> => {
     if (loading) return false;
-    const login = name.trim().replace(/^@/, "");
+    const login = canonicalLogin(name);
 
     const cached = readCache(login);
     if (cached) {
@@ -44,7 +45,7 @@ export function useScout() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/card/${encodeURIComponent(login)}`);
+      const res = await fetch(`/api/card/${encodeURIComponent(login)}${isFounder(login) ? "?combined=1" : ""}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Couldn't scout that profile.");
       setCard(data as Card);

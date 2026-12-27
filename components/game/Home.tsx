@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { PERSONAL, isFounder } from "@/lib/identity";
 import { playerPath } from "@/lib/share-preview";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import HomeEleven from "./HomeEleven";
 import { STAT_NAME } from "./PlayerTile";
 
 const CardScene = dynamic(() => import("./CardScene"), { ssr: false });
-const FACES = ["torvalds", "abrar-fahim-priom", "abrarfahim-hubxpert", "gaearon", "ThePrimeagen", "karpathy", "sindresorhus", "yyx990803", "mitchellh"].map(inRoster).filter((p) => p !== null);
+const FACES = ["torvalds", PERSONAL, "gaearon", "ThePrimeagen", "karpathy", "sindresorhus", "yyx990803", "mitchellh"].map(inRoster).filter((p) => p !== null);
 
 // The card stands in the middle on a wide screen and at the top on a phone.
 const place: Place = (w, h) => (w < 760 ? { x: 0.5, y: 0.485, size: 0.7 } : w < 1100 ? { x: 0.72, y: 0.5, size: Math.min(0.78, (w * 0.5) / h) } : { x: 0.53, y: 0.5, size: 0.83 });
@@ -45,6 +46,16 @@ export default function Home({ style }: { style: string | null }) {
     playerArt(who, cards, edition).then((a) => on && setArt({ art: a, tone: edition ? KINDS[edition].accent : toneOf(who), foil: foilFor(who.ovr) }));
     return () => { on = false; };
   }, [who, cards, style, override]);
+
+  // Show the combined snapshot immediately, then refresh it from the same card as search.
+  useEffect(() => {
+    if (mine || !isFounder(who.login)) return;
+    let active = true;
+    scoutPlayer(PERSONAL).then((player) => {
+      if (active) setWho(player);
+    }).catch(() => {}); // Keep the combined roster entry when offline.
+    return () => { active = false; };
+  }, [mine, who.login]);
 
   // Deal through the well-known faces once, until the visitor does something.
   useEffect(() => {
@@ -105,7 +116,7 @@ export default function Home({ style }: { style: string | null }) {
 
         <div className="hero-who" aria-live="polite">
           <p className="hero-name" style={{ fontSize: `clamp(1.8rem, ${(32 / long).toFixed(2)}vw, 4.6rem)` }}>{who.name}</p>
-          <small>@{who.login}{who.login === "abrar-fahim-priom" ? " · Founder" : who.login === "abrarfahim-hubxpert" ? " · Work" : ""}</small>
+          <small>@{who.login}{who.combined && " · Founder · Personal + work"}</small>
           <dl>
             {(Object.keys(STAT_NAME) as StatKey[]).map((k) => (
               <div key={k}><dt>{STAT_NAME[k]}</dt><dd>{who.stats[k]}</dd><i style={{ width: who.stats[k] + "%" }} /></div>

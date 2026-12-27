@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { combineProfiles, PERSONAL, WORK, wantsCombined } from "./github/combined";
+import { combineProfiles } from "./github/combined";
+import { canonicalLogin, PERSONAL, WORK } from "./identity";
 import { redis } from "./redis";
 import { buildCard } from "./scoring/engine";
 import { fetchProfile, fetchWindows, type GithubError } from "./github/client";
@@ -29,7 +30,6 @@ import type { Card } from "./scoring/types";
 const CACHE_VERSION = "commitxi-v4"; // Plain-language playing styles
 const CARD_TTL_SECONDS = 120 * 60; // 2h — GitHub stats move slowly; longer TTL = fewer refetches of hot profiles under load.
 
-const normalizeLogin = (username: string) => username.trim().replace(/^@/, "").toLowerCase();
 const keyFor = (login: string) => `gitfut:card:${CACHE_VERSION}:${login}`;
 
 async function readCache(login: string): Promise<Card | null> {
@@ -110,9 +110,9 @@ async function wcWindowsFor(card: Card, username: string): Promise<WcWindowTotal
 // Username -> Card, Redis-cached. Throws the same GithubError as fetchProfile
 // when the scout fails, so callers keep mapping it to a 404 page / error status /
 // null OG exactly as before.
-export async function scoutCard(username: string, mode?: string | null): Promise<Card> {
-  const name = normalizeLogin(username);
-  const combined = wantsCombined(name,mode);
+export async function scoutCard(username: string): Promise<Card> {
+  const name = canonicalLogin(username);
+  const combined = name === PERSONAL;
   const login = combined ? "combined:" + name : "single:" + name;
 
   // Tokenless demo: serve the in-memory sample cards by login so the home-fan
@@ -142,9 +142,9 @@ export async function scoutCard(username: string, mode?: string | null): Promise
 // Redis cache lives in scoutCard above; this cache() only dedupes within a
 // single request/render pass.
 export const loadCard = cache(
-  async (username: string, mode?: string | null): Promise<{ card: Card } | { error: GithubError }> => {
+  async (username: string): Promise<{ card: Card } | { error: GithubError }> => {
     try {
-      return { card: await scoutCard(username, mode) };
+      return { card: await scoutCard(username) };
     } catch (e) {
       return { error: e as GithubError };
     }

@@ -101,3 +101,24 @@ describe("scoutCard single-flight", () => {
     expect(fetchProfile).toHaveBeenCalledTimes(2);
   });
 });
+
+it("scouts both founder logins once and caches only the combined player", async () => {
+  const personal = "abrar-fahim-priom", work = "abrarfahim-hubxpert";
+  fetchProfile.mockImplementation(async (login: string) => ({
+    login,
+    databaseId: login === personal ? 130240077 : 254402759,
+    calendar: [["2026-01-01", 1]],
+    lifetimeContributions: 1,
+    createdAt: "2026-01-01", followers: 0, publicRepos: 0, recentCommits: 1, recentPRs: 0, recentReviews: 0, recentIssues: 0, recentRestricted: 0,
+    languageRepos: [], years: [], repos: [],
+  }));
+  const [a, b] = await Promise.all([scoutCard(personal), scoutCard("@" + work.toUpperCase())]);
+  expect(a).toBe(b);
+  expect(a).toMatchObject({
+    login: personal, country: "bd", calendar: [["2026-01-01", 2]],
+    combined: [{login: personal, contributions: 1}, {login: work, contributions: 1}],
+  });
+  expect(await scoutCard(work)).toEqual(a);
+  expect(fetchProfile.mock.calls).toEqual([[personal], [work]]);
+  expect(store.size).toBe(1);
+});

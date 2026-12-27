@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
   // scoutCard handles the Redis cache and the tokenless sample fallback; here we
   // just resolve the visitor's flag and record the scout after the response.
   try {
-    const card = await scoutCard(username, new URL(req.url).searchParams.get("combined"));
+    const card = await scoutCard(username);
     after(() => recordScout());
     // Squads and challenge links load eleven of these at a time, so let the CDN
     // absorb repeats instead of spending GitHub quota on each visitor.

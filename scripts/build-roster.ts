@@ -6,6 +6,7 @@
 // Cards scored by an older formula are re-scored here from the raw counts they
 // carry, so the roster always matches the current engine.
 import { readFileSync, writeFileSync } from "node:fs";
+import { isFounder } from "../lib/identity";
 import { buildCard } from "../lib/scoring/engine";
 import { toPlayer, type Player } from "../lib/game/types";
 import { CLUB_LOGINS } from "../lib/game/clubLogins";
@@ -71,7 +72,10 @@ async function main() {
     Array.from({ length: 4 }, async () => {
       for (let login = queue.shift(); login; login = queue.shift()) {
         try {
-          out.push(rescore(await load(login)));
+          const card = await load(login);
+          // Never overwrite the combined fallback with an old single-account export.
+          if (isFounder(login) && !card.combined) throw new Error("Expected combined card");
+          out.push(card.combined ? toPlayer(card) : rescore(card));
         } catch (e) {
           const kept = old.find((p) => p.login.toLowerCase() === login!.toLowerCase());
           console.warn(login, String(e), kept ? "(kept old entry)" : "(skipped)");

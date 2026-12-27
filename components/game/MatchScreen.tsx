@@ -13,6 +13,7 @@ import * as sound from "@/lib/game/sound";
 import { encodeTeam, readyTeam, teamRating, trim, type TeamLink } from "@/lib/game/squad";
 import { currentSave, owns, save, sign, useSave } from "@/lib/game/store";
 import type { Player, Team } from "@/lib/game/types";
+import { isFounder } from "@/lib/identity";
 import { opponentConflict } from "@/lib/game/custom";
 import CustomMatch from "./CustomMatch";
 import Lineup from "./Lineup";
@@ -153,7 +154,8 @@ function Fixture({ vs, link, custom, captain }: FixtureProps) {
   if (!away) return <main className="wrap loading"><h1 className="page-title">{link ? link.name : repo}</h1><p role="status">{scouting || `Scouting ${link?.name ?? repo}…`}</p><Arrivals {...arrived} /></main>;
 
   if (editing && rival) return <CustomMatch
-    initial={picked?.players.map(p=>p.login).join(", ") ?? (captain || savedTeam?.players.map(p=>p.login).join(", ") || "")}
+    initial={picked?.players ?? (captain ? [] : savedTeam?.players ?? [])}
+    captain={picked ? undefined : captain}
     clubName={picked?.name} customAway={rival.from==="custom" || (!!custom && !vs && !picked)}
     source={rival.from} rival={rival.team} locked={!!link} cancel={()=>setEditing(false)}
     onReady={(team, opponent)=>{
@@ -214,7 +216,9 @@ function Fixture({ vs, link, custom, captain }: FixtureProps) {
 
   const conflict = picked && rival
     ? opponentConflict(picked.players.map(p => p.login), rival.team, rival.whole ? "best" : "spread")
-    : "";
+    : home.players.some(p => isFounder(p.login)) && away.players.some(p => isFounder(p.login))
+      ? "Both GitHub accounts belong to the same player. Change a lineup before kickoff."
+      : "";
   return (
     <main className="match-page">
       <FaceOff home={home} away={away} captain={mine && !picked ? s.captain : null} busy={!!scouting}>

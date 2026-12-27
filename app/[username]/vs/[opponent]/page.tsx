@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isFounder, PERSONAL } from "@/lib/identity";
 import { after } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,6 +27,7 @@ interface Params {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { username, opponent } = await params;
+  if (isFounder(username) && isFounder(opponent)) redirect("/" + PERSONAL);
   const [a, b] = await Promise.all([loadCard(username), loadCard(opponent)]);
   if ("card" in a && "card" in b) {
     const path = `/${a.card.login}/vs/${b.card.login}`;
@@ -87,6 +90,7 @@ function MatchPostponed({
 
 export default async function Page({ params }: Params) {
   const { username, opponent } = await params;
+  if (isFounder(username) && isFounder(opponent)) redirect("/" + PERSONAL);
   const [a, b] = await Promise.all([
     loadCard(username),
     loadCard(opponent),

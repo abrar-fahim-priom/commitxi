@@ -1,18 +1,21 @@
 import type { Card } from "../scoring/types";
+import { canonicalLogin, isFounder } from "../identity";
 import { inRoster } from "./clubs";
-import { autoFill, cleanName, emptySlots, MAX_TEAM, MIN_TEAM, type TeamLink } from "./squad";
+import { autoFill, cleanName, emptySlots, MAX_TEAM, MIN_TEAM, same, teamLogins, type TeamLink } from "./squad";
 import { toPlayer, type Kit, type Player, type Team } from "./types";
 
 async function live(login: string): Promise<Player> {
-  const res = await fetch("/api/card/" + encodeURIComponent(login));
+  const res = await fetch("/api/card/" + encodeURIComponent(login) + (isFounder(login) ? "?combined=1" : ""));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Could not scout that profile.");
+  // A cached single-account response must never overwrite the combined roster entry.
+  if (isFounder(login) && !data.combined) throw new Error("Combined profile unavailable.");
   return toPlayer(data as Card);
 }
 
 /** Scout one person. Falls back to the built-in roster if GitHub is unavailable. */
 export async function scoutPlayer(input: string): Promise<Player> {
-  const login = input.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\/.*$/, "");
+  const login = canonicalLogin(input.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\/.*$/, ""));
   if (!/^(?=.*[a-z\d])[a-z\d-]{1,39}$/i.test(login)) throw new Error("That is not a GitHub username.");
   try {
     return await live(login);
@@ -32,13 +35,13 @@ const GRACE = 1500;
  *  arrived, the rest get a moment longer and are then left behind. */
 export async function scoutMany(logins: string[], onPlayer?: (p: Player, done: number) => void, enough = Infinity): Promise<Player[]> {
   const out: Player[] = [];
-  const queue = [...logins];
+  const queue = [...new Set(logins.map(canonicalLogin))];
   let over = false, full = () => {};
   const timeUp = new Promise<void>((done) => { full = () => setTimeout(done, GRACE); });
   const all = Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
       for (let l = queue.shift(); l && !over; l = queue.shift()) {
-        const p = inRoster(l) ?? (await live(l).catch(() => null));
+        const p = (!isFounder(l) && inRoster(l)) || (await scoutPlayer(l).catch(() => null));
         if (!p || over) continue;
         out.push(p);
         onPlayer?.(p, out.length);
@@ -55,13 +58,14 @@ export async function callUp(from: string): Promise<string[]> {
   const res = await fetch("/api/callup?from=" + encodeURIComponent(from));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Could not reach GitHub.");
-  return data.logins;
+  return teamLogins(data.logins);
 }
 
 /** Turn a challenge link into a team. Anyone who cannot be loaded is replaced. */
 export async function teamFromLink(l: TeamLink, spare: Player[], onPlayer?: (p: Player) => void): Promise<Team> {
-  const got = await scoutMany(l.logins, onPlayer);
-  const slots = l.logins.map((x) => got.find((p) => p.login.toLowerCase() === x.toLowerCase()) ?? null);
+  const logins = teamLogins(l.logins);
+  const got = await scoutMany(logins, onPlayer);
+  const slots = logins.map((x) => got.find((p) => same(p.login, x)) ?? null);
   return { name: l.name, kit: l.kit, formation: l.formation, players: autoFill(slots, spare, l.formation) as Player[] };
 }
 

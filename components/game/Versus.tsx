@@ -1,4 +1,5 @@
 "use client";
+import { canonicalLogin } from "@/lib/identity";
 import { SITE } from "@/config/site";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -95,7 +96,11 @@ export default function Versus({ duel: d }: { duel: Duel }) {
               className="inline"
               onSubmit={(e) => {
                 e.preventDefault();
-                const u = String(new FormData(e.currentTarget).get("rival")).trim().replace(/^@/, "");
+                const u = canonicalLogin(String(new FormData(e.currentTarget).get("rival")));
+                if (u === canonicalLogin(a.name)) {
+                  setNote("Same player. Choose a different opponent.");
+                  return;
+                }
                 if (u) router.push(`/${a.name}/vs/${u}`);
               }}
             >

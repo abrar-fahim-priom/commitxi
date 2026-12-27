@@ -485,17 +485,3 @@ body:has(.stage) [aria-label="Take the ball for a dribble"] { display: none; }
 }
 
 .clash .lineup-entry {grid-column:1 / -1;min-height:44px;padding:0 10px;font-size:.93rem;color:var(--yellow)}
-.draft-match {padding-block:clamp(30px,7vh,90px);max-width:1000px}
-.draft-match h1 {font-size:clamp(2rem,5vw,4.4rem);margin:14px 0}
-.draft-match p:not(.error) {color:var(--text-2);line-height:1.55;max-width:65ch}
-.draft-match fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:26px;min-width:0}
-.draft-match fieldset div {display:grid;gap:20px;align-content:start;background:linear-gradient(140deg,#1f2d55,#10152c);border:1px solid var(--line);border-top:3px solid #ffdf83;padding:clamp(16px,3vw,32px);border-radius:15px}
-.draft-match fieldset div+div {border-top-color:#86afff}
-.draft-match h2 {display:flex;align-items:center;gap:10px;font-size:1.4rem}
-.draft-match label:not([hidden]) {display:grid;gap:8px;min-width:0;font-weight:700}
-.draft-match label[hidden] {display:none}
-.draft-match :is(textarea,select,input) {display:block;box-sizing:border-box;width:100%;min-width:0;background:#070d20;border:1px solid #566595;border-radius:7px;color:white;font:inherit;font-weight:500;padding:12px;min-height:48px}
-.draft-match textarea {resize:vertical;min-height:116px;line-height:1.55}
-.draft-match .error {margin:14px 0;overflow-wrap:anywhere}
-.draft-match .btn {gap:10px}
-@media(max-width:680px){.draft-match fieldset{grid-template-columns:1fr}.draft-match .btn {width:100%}.draft-match textarea {min-height:80px}}

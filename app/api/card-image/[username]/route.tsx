@@ -1,4 +1,3 @@
-import { publicEdition } from "@/lib/github/combined";
 import { loadCard } from "@/lib/scout";
 import { design } from "@/lib/xi/card";
 import { png, render } from "@/lib/xi/render";
@@ -9,7 +8,7 @@ export async function GET(
 ) {
   const q = new URL(request.url).searchParams;
   const { username } = await params;
-  const result = await loadCard(username, publicEdition(username, q.get("combined")));
+  const result = await loadCard(username);
   if ("error" in result)
     return Response.json(
       { error: result.error.message },

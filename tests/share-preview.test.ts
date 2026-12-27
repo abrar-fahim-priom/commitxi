@@ -1,6 +1,6 @@
-import { publicEdition } from "@/lib/github/combined";
+import { canonicalLogin, PERSONAL, WORK } from "@/lib/identity";
 import { expect, it } from "vitest";
-import { cardQuery, sharePreview } from "@/lib/share-preview";
+import { cardQuery, playerPath, sharePreview } from "@/lib/share-preview";
 
 it("gives a shared page its own title, address and picture", () => {
   const m = sharePreview({ title: "T", description: "D", path: "/a?style=FIFA", image: "/a/preview?style=FIFA" });
@@ -20,13 +20,12 @@ it("keeps the combined edition in a social image URL",()=>{
  expect(cardQuery({combined:"1",style:"Signature"})).toBe("?style=Signature&combined=1")
 })
 
-it("defaults only Abrar's public card and poster to combined stats", () => {
-  for (const handle of ["abrar-fahim-priom", "@Abrar-Fahim-Priom"]) {
-    expect(publicEdition(handle)).toBe("1");
-    expect(publicEdition(handle, null)).toBe("1");
-    expect(publicEdition(handle, "1")).toBe("1");
-    expect(cardQuery({ combined: publicEdition(handle, "0") })).toBe("?combined=0");
+it("shares one profile for either founder login and drops legacy opt-outs", () => {
+  for (const handle of [PERSONAL, WORK, "@Abrar-Fahim-Priom", " @AbrarFahim-HubXpert "]) {
+    expect(canonicalLogin(handle)).toBe(PERSONAL);
+    expect(playerPath(handle)).toBe("/" + PERSONAL);
   }
-  expect(publicEdition("abrarfahim-hubxpert")).toBeUndefined();
-  expect(publicEdition("torvalds", "1")).toBeUndefined();
+  expect(cardQuery({ combined: "0", style: "FIFA" })).toBe("?style=FIFA");
+  expect(playerPath("ThePrimeagen")).toBe("/ThePrimeagen");
+  expect(playerPath("match")).toBe("/u/match");
 });
