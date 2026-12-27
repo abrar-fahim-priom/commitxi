@@ -6,8 +6,8 @@ import { form } from "@/lib/game/form";
 import { metric } from "@/lib/game/training";
 const fmt = (v: number) => v.toLocaleString("en");
 const point = (i: number, r: number) => [
-  260 + r * Math.sin((i * Math.PI) / 3),
-  190 - r * Math.cos((i * Math.PI) / 3),
+  Number((260 + r * Math.sin((i * Math.PI) / 3)).toFixed(3)),
+  Number((190 - r * Math.cos((i * Math.PI) / 3)).toFixed(3)),
 ];
 const hex = (r: number) => STATS.map((_, i) => point(i, r).join(",")).join(" ");
 export function SkillPlot({

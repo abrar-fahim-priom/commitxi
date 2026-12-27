@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { playerPath } from "@/lib/share-preview";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -57,6 +58,12 @@ export default function Home({ style }: { style: string | null }) {
 
   const words = useMemo(() => who.name.toUpperCase(), [who]);
   const link = playerPath(who.login) + "?style=" + encodeURIComponent((!override && style) || (cards === "fifa" ? "FIFA" : "Matchday"));
+  const openCard = (
+    <Link className="btn open-card" prefetch={false} href={link} aria-label={`Open full card for @${who.login}`}>
+      <b>{who.ovr} {posName(who.pos, cards)}</b>
+      Open full card <ArrowUpRight size={19} aria-hidden="true" />
+    </Link>
+  );
   const long = Math.max(...who.name.split(/\s+/).map((x) => x.length));
   return (
     <main className="home" style={{ "--tone": toneOf(who) } as React.CSSProperties}>
@@ -84,11 +91,11 @@ export default function Home({ style }: { style: string | null }) {
             <input name="user" aria-label="GitHub username" placeholder="GitHub username" required onFocus={() => { touched.current = true; }} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
             <button className={mine ? "btn alt" : "btn"} disabled={busy}>{busy ? "Scouting…" : "Find player"}</button>
           </form>
-          {!mine && <Link className="link small-open" prefetch={false} href={link}>Open full card · @{who.login}</Link>}
+          {!mine && <div className="small-open">{openCard}<small>@{who.login}</small></div>}
           {error && <p role="alert" className="error">{error}</p>}
           {mine && (
             <div className="row">
-              <Link className="btn" prefetch={false} href={link}>Open full card</Link>
+              <Link className="btn" prefetch={false} href={link}>Open full card <ArrowUpRight size={20} aria-hidden="true" /></Link>
               <a className="btn alt" href="#duel">Play 1v1</a>
             </div>
           )}
@@ -102,7 +109,7 @@ export default function Home({ style }: { style: string | null }) {
               <div key={k}><dt>{STAT_NAME[k]}</dt><dd>{who.stats[k]}</dd><i style={{ width: who.stats[k] + "%" }} /></div>
             ))}
           </dl>
-          {!mine && <Link className="link" prefetch={false} href={link}>{who.ovr} {posName(who.pos, cards)}. Open full card</Link>}
+          {!mine && openCard}
         </div>
 
         <div className="hero-foot">

@@ -50,21 +50,94 @@ export const strongest = (c: Card) =>
   (Object.keys(skills) as StatKey[]).sort((a, b) => c.stats[b] - c.stats[a])[0];
 export const cabinet = (c: Card) => {
   const high = (c.years || []).reduce((a, y) => Math.max(a, y.commits), 0);
+  const honours = (key: "ballon_dor" | "golden_boot") =>
+    c.awards?.filter((a) => a.key === key) ?? [];
+  const balls = honours("ballon_dor");
+  const boots = honours("golden_boot");
   return [
-    ["Golden boot", "Stars earned", metric(c, "Stars earned"), 100],
-    ["Playmaker", "Pull requests", metric(c, "Pull requests"), 25],
-    ["Iron lungs", "Active days", metric(c, "Active days"), 150],
-    ["Clean sheet", "Code reviews", metric(c, "Code reviews"), 25],
-    ["Polyglot", "Languages", metric(c, "Languages"), 5],
-    ["Club legend", "Active years", metric(c, "Active years"), 5],
-    ["Centurion", "Commits in one season", high, 100],
-  ].map(([title, label, count, goal]) => ({
-    title: String(title),
-    label: String(label),
-    count: Number(count),
-    goal: Number(goal),
-  }));
+    {
+      id: "golden_boot",
+      title: "Golden Boot",
+      label: "Current form",
+      count: boots.length,
+      goal: 1,
+      detail:
+        boots[0]?.reason ??
+        "Reach 80 overall and 80 Finishing as a striker, right winger or attacking midfielder.",
+    },
+    {
+      id: "ballon_dor",
+      title: "Ballon d’Or",
+      label: "Standout seasons",
+      count: balls.length,
+      goal: 1,
+      detail: balls.length
+        ? balls
+            .map((a) => [a.year, a.reason].filter(Boolean).join(" · "))
+            .join(" ")
+        : "Reach 80 overall with at least two recorded seasons and a standout year against the player’s career baseline.",
+    },
+    {
+      id: "champions",
+      title: "Champions League",
+      label: "Pull requests",
+      count: metric(c, "Pull requests"),
+      goal: 25,
+      detail: "Set up the team with 25 pull requests in the last 12 months.",
+    },
+    {
+      id: "star",
+      title: "Rising Star",
+      label: "Stars earned",
+      count: metric(c, "Stars earned"),
+      goal: 100,
+      detail: "Win the crowd with 100 stars across repositories.",
+    },
+    {
+      id: "league",
+      title: "League Title",
+      label: "Active days",
+      count: metric(c, "Active days"),
+      goal: 150,
+      detail:
+        "Keep the title chase alive with 150 active days in the last 12 months.",
+    },
+    {
+      id: "shield",
+      title: "Clean Sheet",
+      label: "Code reviews",
+      count: metric(c, "Code reviews"),
+      goal: 25,
+      detail: "Hold the back line with 25 code reviews in the last 12 months.",
+    },
+    {
+      id: "globe",
+      title: "Nations Cup",
+      label: "Languages",
+      count: metric(c, "Languages"),
+      goal: 5,
+      detail:
+        "Take the game across borders by using five programming languages.",
+    },
+    {
+      id: "legend",
+      title: "Club Legend",
+      label: "Active years",
+      count: metric(c, "Active years"),
+      goal: 5,
+      detail: "Earn a place in club history with five active years.",
+    },
+    {
+      id: "century",
+      title: "Centurion",
+      label: "Best season · commits",
+      count: high,
+      goal: 100,
+      detail: "Hit triple figures with 100 commits in one calendar year.",
+    },
+  ] as const;
 };
+export type CareerTrophy = ReturnType<typeof cabinet>[number];
 export type Side = -1 | 1;
 export function drill(k: StatKey, rating: number, seed = 1) {
   const count = k === "sho" ? 5 : k === "dri" ? 10 : 8;

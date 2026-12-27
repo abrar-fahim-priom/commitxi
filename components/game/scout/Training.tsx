@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Card, StatKey } from "@/lib/scoring/types";
 import { STATS } from "@/lib/scoring/constants";
 import {
-  cabinet,
   clamp,
   drill,
   frame,
@@ -17,7 +16,7 @@ import {
 import { SkillPlot } from "./SkillPlot";
 import { kick, whistle } from "@/lib/game/sound";
 import { SkillReport, SkillMark } from "./SkillReport";
-import { Trophy, LockKeyhole } from "lucide-react";
+import { CareerCabinet } from "./CareerCabinet";
 
 const keyFor = (login: string, k: StatKey) => "xi:drill:v1:" + login + ":" + k;
 function board(r: Round) {
@@ -78,7 +77,6 @@ export default function Training({
   sound: boolean;
 }) {
   const [skill, select] = useState(strongest(c)),
-    [cup, inspect] = useState(-1),
     [hud, setHud] = useState<ReturnType<typeof board> | null>(null),
     [record, setRecord] = useState(0),
     [celebration, celebrate] = useState(0);
@@ -88,9 +86,7 @@ export default function Training({
   useEffect(() => {
     settings.current = { sound };
   }, [sound]);
-  const awards = cabinet(c),
-    award = awards[cup],
-    playing = hud && !hud.done;
+  const playing = hud && !hud.done;
   const [name, title, how, tip] = skills[skill];
   useEffect(() => {
     const id = requestAnimationFrame(() => setRecord(best(c, skill)));
@@ -145,11 +141,10 @@ export default function Training({
       document.removeEventListener("visibilitychange", reset);
     };
   }, [playing, c]);
-  function choose(k: StatKey, i = -1) {
+  function choose(k: StatKey) {
     action.current.round = null;
     celebrate(0);
     select(k);
-    inspect(i);
     setHud(null);
   }
   function start(seed: number) {
@@ -183,11 +178,7 @@ export default function Training({
       <h2 id="training-title">What makes this player tick?</h2>
       <div className="skill-tabs">
         {STATS.map((k) => (
-          <button
-            key={k}
-            aria-pressed={k === skill && cup < 0}
-            onClick={() => choose(k)}
-          >
+          <button key={k} aria-pressed={k === skill} onClick={() => choose(k)}>
             <SkillMark skill={k} />
             <b>{c.stats[k]}</b>
             {skills[k][0]}
@@ -214,24 +205,14 @@ export default function Training({
           }}
           onKeyUp={release}
         >
-          {award ? (
-            <div className="flat-shirt" key={cup}>
-              <Trophy size={92} />
-              <b>{award.title}</b>
-              <span>
-                {award.count} / {award.goal}
-              </span>
-            </div>
-          ) : (
-            <SkillPlot
-              select={choose}
-              card={c}
-              skill={skill}
-              playing={!!playing}
-              cue={hud?.cue}
-              progress={hud?.mark}
-            />
-          )}
+          <SkillPlot
+            select={choose}
+            card={c}
+            skill={skill}
+            playing={!!playing}
+            cue={hud?.cue}
+            progress={hud?.mark}
+          />
           {(celebration > 0 || (hud?.done && hud.score >= 60)) && (
             <div className="confetti" key={celebration}>
               {Array.from({ length: 26 }, (_, i) => (
@@ -247,20 +228,17 @@ export default function Training({
           )}
           <div className="field-top">
             <span>
-              {award ? "Trophy room" : playing ? "Live drill" : "Skill map"}{" "}
-              &nbsp; / &nbsp;{" "}
-              {award
-                ? award.title
-                : [country.toUpperCase(), c.position, c.topLanguage]
-                    .filter(Boolean)
-                    .join(" · ")}
+              {playing ? "Live drill" : "Skill map"} &nbsp; / &nbsp;{" "}
+              {[country.toUpperCase(), c.position, c.topLanguage]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
             {hud ? (
               <b>
                 {hud.time}s · {hud.score}/100
               </b>
             ) : (
-              <b>{award ? "XI" : name}</b>
+              <b>{name}</b>
             )}
           </div>
           {hud ? (
@@ -314,104 +292,50 @@ export default function Training({
               )}
             </div>
           ) : (
-            <div className="field-tag">
-              {award
-                ? award.count >= award.goal
-                  ? "Unlocked"
-                  : "Locked"
-                : "@" + c.login + "  /  #" + number}
-            </div>
+            <div className="field-tag">{"@" + c.login + "  /  #" + number}</div>
           )}
         </div>
         <div className="brief">
-          {award ? (
-            <>
-              <div className="xi-label">Cabinet / 0{cup + 1}</div>
-              <h3>{award.title}</h3>
-              <p>
-                {award.label} · {award.count.toLocaleString("en")} /{" "}
-                {award.goal}
-              </p>
-              <p>
-                {award.count >= award.goal
-                  ? "Earned from GitHub activity."
-                  : "Still locked. Reach the target to earn this trophy."}
-              </p>
-              <button className="btn" onClick={() => choose(skill)}>
-                Return to drills
-              </button>
-            </>
-          ) : (
-            <>
-              {playing ? (
-                <h3>{title}</h3>
-              ) : (
-                <SkillReport card={c} skill={skill} />
-              )}
-              {playing && (
-                <p>
-                  <b>{name}</b> · {how}{" "}
-                  {single
-                    ? "Use Space or the button."
-                    : "Use the arrow keys or tap."}
-                </p>
-              )}
-              <button
-                className="btn"
-                onClick={(e) => (playing ? choose(skill) : start(e.timeStamp))}
-              >
-                {playing ? "End drill" : hud ? "Play again" : "Play · " + title}
-              </button>
-              {(record > 0 || hud) && (
-                <span className="fine" role="status">
-                  {hud?.done ? "Score " + hud.score + " / 100 · " : ""}Local
-                  best {record} / 100
-                </span>
-              )}
-              {hud?.done && (
-                <button
-                  className="tool"
-                  onClick={() => {
-                    celebrate((n) => n + 1);
-                    action.current.round = null;
-                    setHud(null);
-                  }}
-                >
-                  Celebrate ↗
-                </button>
-              )}
-              <details>
-                <summary>How to improve {name.toLowerCase()}</summary>
-                <p>{tip} Drills don’t affect the GitHub rating.</p>
-              </details>
-            </>
+          {playing ? <h3>{title}</h3> : <SkillReport card={c} skill={skill} />}
+          {playing && (
+            <p>
+              <b>{name}</b> · {how}{" "}
+              {single
+                ? "Use Space or the button."
+                : "Use the arrow keys or tap."}
+            </p>
           )}
-        </div>
-      </div>
-      <div className="cabinet">
-        <div className="xi-label">
-          Career trophies · {awards.filter((a) => a.count >= a.goal).length} /{" "}
-          {awards.length}
-        </div>
-        <div>
-          {awards.map((a, i) => (
+          <button
+            className="btn"
+            onClick={(e) => (playing ? choose(skill) : start(e.timeStamp))}
+          >
+            {playing ? "End drill" : hud ? "Play again" : "Play · " + title}
+          </button>
+          {(record > 0 || hud) && (
+            <span className="fine" role="status">
+              {hud?.done ? "Score " + hud.score + " / 100 · " : ""}Local best{" "}
+              {record} / 100
+            </span>
+          )}
+          {hud?.done && (
             <button
-              key={a.title}
-              aria-pressed={cup === i}
+              className="tool"
               onClick={() => {
-                choose(skill, i);
-                pitch.current?.scrollIntoView({ block: "center" });
+                celebrate((n) => n + 1);
+                action.current.round = null;
+                setHud(null);
               }}
             >
-              {a.count >= a.goal ? <Trophy /> : <LockKeyhole />}
-              {a.title}
-              <small>
-                {a.count.toLocaleString("en")} / {a.goal}
-              </small>
+              Celebrate ↗
             </button>
-          ))}
+          )}
+          <details>
+            <summary>How to improve {name.toLowerCase()}</summary>
+            <p>{tip} Drills don’t affect the GitHub rating.</p>
+          </details>
         </div>
       </div>
+      <CareerCabinet card={c} onInspect={() => choose(skill)} />
     </section>
   );
 }

@@ -125,7 +125,7 @@ export function Honours({ card: c }: { card: Card }) {
       )}
       {awards.length > 0 && (
         <section className="chapter trophies" data-chapter aria-labelledby="ch-cups">
-          <h2 id="ch-cups" data-rise>{c.awards!.length === 1 ? "One trophy" : `${c.awards!.length} trophies`} in the cabinet</h2>
+          <h2 id="ch-cups" data-rise>Season honours</h2>
           <ul>
             {awards.map((g) => (
               <li key={g.key} data-rise>

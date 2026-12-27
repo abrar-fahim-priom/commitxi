@@ -87,8 +87,27 @@ it("leaves trophies locked with no available metrics", () => {
     cabinet({
       ...c,
       activity: undefined,
+      awards: [],
       report: { ...c.report, metrics: [] },
       years: [],
     }).every((t) => t.count < t.goal),
   ).toBe(true);
+});
+
+it("keeps seasonal honours separate from GitHub milestones", () => {
+  const c = SAMPLE_CARDS[0];
+  const list = cabinet({
+    ...c,
+    awards: [{ key: "ballon_dor", year: 2024, reason: "Standout season" }],
+    report: {
+      ...c.report,
+      metrics: c.report.metrics.map((m) =>
+        m.label === "Stars earned" ? { ...m, value: 100 } : m,
+      ),
+    },
+  });
+  expect(new Set(list.map((a) => a.id)).size).toBe(9);
+  expect(list.find((a) => a.id === "ballon_dor")?.detail).toContain("2024");
+  expect(list.find((a) => a.id === "golden_boot")?.count).toBe(0);
+  expect(list.find((a) => a.id === "star")?.count).toBe(100);
 });
