@@ -1,4 +1,4 @@
-import { cardQuery, sharePreview } from "@/lib/share-preview";
+import { cardQuery, sharePreview, playerPath } from "@/lib/share-preview";
 import { posName } from "@/lib/xi/faces";
 import { after } from "next/server";
 import type { Metadata } from "next";
@@ -16,19 +16,19 @@ export const dynamic = "force-dynamic"; // per-user, token-gated, always fresh
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const [{ username }, q] = await Promise.all([params, searchParams]);
-  const res = await loadCard(username);
+  const res = await loadCard(username,q.combined==="1"?"1":null);
   if ("card" in res) {
     const c = res.card, look = cardQuery(q);
     const pos = posName(c.position, !q.style || String(q.style).toUpperCase() === "FIFA" ? "fifa" : "efootball");
     return {
       ...sharePreview({
-        title: `${c.name}, ${c.overall} ${pos} · Commit XI`,
-        description: `${c.archetype}, scouted from GitHub. Sign ${c.login} to your team or take them on at penalties.`,
-        path: `/${c.login}${look}`,
+        title: `${c.name}${c.combined?" · Personal + work":""}, ${c.overall} ${pos} · Commit XI`,
+        description: c.combined ? "Abrar’s combined GitHub activity across his personal and HubXpert accounts." : `${c.archetype}, scouted from GitHub. Sign ${c.login} to your team or take them on at penalties.`,
+        path: playerPath(c.login)+look,
         image: `/${c.login}/preview${look}`,
         alt: `${c.name}'s Commit XI player card`,
       }),
-      alternates: { canonical: `/${c.login}` },
+      alternates: { canonical: playerPath(c.login)+(c.combined?"?combined=1":"") },
     };
   }
   // Not a real profile — keep these soft-404s out of the index.
@@ -62,12 +62,12 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ country?: string }>;
+  searchParams: Promise<{ country?: string;combined?:string }>;
 }) {
   const { username } = await params;
   const q=await searchParams;
-  const res=await loadCard(username);
+  const res=await loadCard(username,q.combined==="1"?"1":null);
   if ("error" in res) return <NotScouted username={username} error={res.error}/>;
   after(()=>recordScout());
-  return <CardScreen key={res.card.login} card={{...res.card,country:pickFlag(q.country,res.card.country)??""}} initial={new URLSearchParams(Object.entries(q).filter(([,v])=>typeof v==="string") as string[][]).toString()}/>;
+  return <CardScreen key={res.card.login + JSON.stringify(q)} card={{...res.card,country:pickFlag(q.country,res.card.country)??""}} initial={new URLSearchParams(Object.entries(q).filter(([,v])=>typeof v==="string") as string[][]).toString()}/>;
 }

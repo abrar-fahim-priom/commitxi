@@ -13,10 +13,13 @@ export function sharePreview(o: { title: string; description: string; path: stri
   };
 }
 
+// Static app pages take precedence over handles. Use the existing /u/ alias there.
+export const playerPath=(login:string)=>"/"+(/^(squad|match|cup)$/i.test(login)?"u/":"")+login;
 const CARD_KEYS = ["style", "color", "number", "country", "finish", "motto"];
 /** Keep only the parts of a card link that change how the card looks. */
 export function cardQuery(q: Record<string, string | string[] | undefined>) {
   const out = new URLSearchParams();
   for (const k of CARD_KEYS) if (typeof q[k] === "string" && q[k]) out.set(k, q[k].slice(0, 60));
+  if(q.combined==="1")out.set("combined","1");
   return out.size ? "?" + out : "";
 }

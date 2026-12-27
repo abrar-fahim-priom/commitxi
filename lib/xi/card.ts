@@ -97,7 +97,7 @@ function signature(c: Card, d: Design, src: Sources, back: boolean) {
  ${label(c.overall, 92, 75, 115, a, 99)}${label(c.position, 92, 130, 55, ink, 94)}
  ${src.flag ? image(src.flag, 65, 148, 54, 33) : label(d.country || "XI", 92, 176, 34, ink, 90)}</g>
  ${d.crest ? image(d.crest, 54, 339, 72, 72) : label("#" + d.number, 90, 392, 43, a, 78)}
- ${label(name, 270, 545, 76, ink, 456)}${label("@" + c.login, 270, 581, 30, a, 423, 9)}
+ ${label(name, 270, 545, 76, ink, 456)}${label(c.combined ? "Personal + work" : "@" + c.login, 270, 581, 30, a, 423, 9)}
  <path d="M47 595H493" stroke="${ink}" opacity=".5"/>
  ${STATS.map((k, i) => label(k, 83 + i * 75, 635, 34, a, 61) + label(c.stats[k], 83 + i * 75, 690, 60, ink, 63)).join("")}
  ${label("COMMIT XI     /     Signature", 270, 744, 31, ink, 345, 11)}`;

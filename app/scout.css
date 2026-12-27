@@ -131,3 +131,8 @@
   .hero-name { font-size: min(calc(46vw / (var(--len) * 0.7)), 3.4rem); }
   .own-rank strong { font-size: 4rem; }
 }
+
+.account-pair { display:grid; gap:8px; width:min(100%,430px); }
+.account-pair a { display:flex; flex-wrap:wrap; gap:2px 12px; justify-content:space-between; text-decoration:none; padding:7px 0; border-bottom:1px solid var(--line); }
+.account-pair a b { color:var(--tint); font-size:.9rem }
+.account-pair small { color:var(--text-2) }

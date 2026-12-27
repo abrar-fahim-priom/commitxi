@@ -35,7 +35,7 @@ export async function playerPoster(card: Card, d: Design) {
     base(tone, name.toUpperCase(), shade + logo(60, 84) +
       lines.map((l, i) => text(l, 58, (lines.length > 1 ? 250 : 310) + i * 108, 124, { ...left, spacing: -4 })).join("") +
       text(`${card.overall} ${posName(card.position, d.family === FIFA ? "fifa" : "efootball")}, ${card.archetype}`, 60, 448, 50, { ...left, fill: "#ffe14a" }) +
-      text("What does your GitHub play like?", 60, 540, 36, { ...left, fill: "#cfd7fb" })),
+      text(card.combined ? "Personal + work  /  Combined XI" : "@"+card.login, 60, 540, 36, { ...left, fill: "#cfd7fb" })),
     [await placed(card, d, 560, 4, [935, 315])],
   );
 }

@@ -66,6 +66,7 @@ export interface RawPayload {
   followers: number;
   publicRepos: number;
   repos: RawRepo[]; // owned, non-fork, top 100 by stars (drives the star signals)
+  languageNames?: string[];
   languageRepos: RawRepoLanguage[]; // owned ∪ recently-contributed public repos, deduped — the language signal
   recentCommits: number; // the "recent" fields cover the last 365 days
   recentPRs: number;
@@ -670,6 +671,7 @@ function normalize(user: UserNode, years: YearBreakdown[]): RawPayload {
     followers: user.followers.totalCount,
     publicRepos: user.repositories.totalCount,
     repos,
+    languageNames: [...languageByRepo.keys()],
     languageRepos,
     recentCommits: user.recent.totalCommitContributions,
     recentPRs: user.recent.totalPullRequestContributions,

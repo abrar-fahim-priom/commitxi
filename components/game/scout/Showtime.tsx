@@ -207,7 +207,7 @@ export function Compare({ card: c }: { card: Card }) {
             </div>
           ))}
           <a className="btn" href={"/" + c.login + "/vs/" + other.login}>
-            Play penalties ↗
+            {c.combined?"Play as @"+c.login+" ↗":"Play penalties ↗"}
           </a>
         </div>
       )}

@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { combineProfiles, PERSONAL, WORK, wantsCombined } from "./github/combined";
 import { redis } from "./redis";
 import { buildCard } from "./scoring/engine";
 import { fetchProfile, fetchWindows, type GithubError } from "./github/client";
@@ -62,10 +64,27 @@ async function writeCache(login: string, card: Card): Promise<void> {
 // surface spreads it: `{ ...card, country }`), so sharing one object is safe.
 const inflight = new Map<string, Promise<Card>>();
 
-async function buildFresh(username: string, login: string): Promise<Card> {
+// The page and social crawler make independent requests. Share successful
+// public results with the image routes even on deployments without Redis.
+async function fetchCard(username:string,combined:boolean){
+  if (combined) {
+    const now = new Date();
+    const profiles = await Promise.all([PERSONAL, WORK].map(name => fetchProfile(name, now)));
+    const card = buildCard(signalsFromPayload(combineProfiles(profiles[0], profiles[1])));
+    card.combined = profiles.map(p => ({login:p.login, contributions:p.lifetimeContributions}));
+    card.country = "bd";
+    card.awards = computeAwards(card, []);
+    return card;
+  }
   const card = buildCard(signalsFromPayload(await fetchProfile(username)));
   card.awards = computeAwards(card, await wcWindowsFor(card, username));
-  await writeCache(login, card);
+  return card;
+}
+const publicCard = redis ? fetchCard : unstable_cache(fetchCard, [CACHE_VERSION, "profile-v1"], {revalidate: 900});
+
+async function buildFresh(username:string, key:string, combined:boolean) {
+  const card = await publicCard(username,combined);
+  await writeCache(key, card);
   return card;
 }
 
@@ -91,15 +110,17 @@ async function wcWindowsFor(card: Card, username: string): Promise<WcWindowTotal
 // Username -> Card, Redis-cached. Throws the same GithubError as fetchProfile
 // when the scout fails, so callers keep mapping it to a 404 page / error status /
 // null OG exactly as before.
-export async function scoutCard(username: string): Promise<Card> {
-  const login = normalizeLogin(username);
+export async function scoutCard(username: string, mode?: string | null): Promise<Card> {
+  const name = normalizeLogin(username);
+  const combined = wantsCombined(name,mode);
+  const login = combined ? "combined:" + name : "single:" + name;
 
   // Tokenless demo: serve the in-memory sample cards by login so the home-fan
   // samples resolve (and the app stays explorable) without a GitHub token. They
   // already live in memory, so they bypass Redis entirely. Checks both env vars
   // so a pool-only deploy (GITHUB_TOKENS without GITHUB_TOKEN) scouts for real.
   if (!process.env.GITHUB_TOKEN && !process.env.GITHUB_TOKENS) {
-    const sample = SAMPLE_CARDS.find((c) => c.login.toLowerCase() === login);
+    const sample = SAMPLE_CARDS.find((c) => c.login.toLowerCase() === name);
     if (sample) return sample;
   }
 
@@ -110,7 +131,7 @@ export async function scoutCard(username: string): Promise<Card> {
   const existing = inflight.get(login);
   if (existing) return existing;
 
-  const pending = buildFresh(username, login).finally(() => inflight.delete(login));
+  const pending = buildFresh(name, login, combined).finally(() => inflight.delete(login));
   inflight.set(login, pending);
   return pending;
 }
@@ -121,9 +142,9 @@ export async function scoutCard(username: string): Promise<Card> {
 // Redis cache lives in scoutCard above; this cache() only dedupes within a
 // single request/render pass.
 export const loadCard = cache(
-  async (username: string): Promise<{ card: Card } | { error: GithubError }> => {
+  async (username: string, mode?: string | null): Promise<{ card: Card } | { error: GithubError }> => {
     try {
-      return { card: await scoutCard(username) };
+      return { card: await scoutCard(username, mode) };
     } catch (e) {
       return { error: e as GithubError };
     }

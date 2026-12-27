@@ -14,3 +14,7 @@ it("keeps only what changes the look of a card", () => {
   expect(cardQuery({})).toBe("");
   expect(cardQuery({ motto: "a&b" })).toBe("?motto=a%26b");
 });
+
+it("keeps the combined edition in a social image URL",()=>{
+ expect(cardQuery({combined:"1",style:"Signature"})).toBe("?style=Signature&combined=1")
+})

@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { playerPath } from "@/lib/share-preview";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { scoutPlayer } from "@/lib/game/api";
@@ -55,7 +56,7 @@ export default function Home({ style }: { style: string | null }) {
   const pick = (p: Player) => { touched.current = true; setMine(false); setWho(p); };
 
   const words = useMemo(() => who.name.toUpperCase(), [who]);
-  const link = "/" + who.login + "?style=" + encodeURIComponent((!override && style) || (cards === "fifa" ? "FIFA" : "Matchday"));
+  const link = playerPath(who.login) + "?style=" + encodeURIComponent((!override && style) || (cards === "fifa" ? "FIFA" : "Matchday"));
   const long = Math.max(...who.name.split(/\s+/).map((x) => x.length));
   return (
     <main className="home" style={{ "--tone": toneOf(who) } as React.CSSProperties}>

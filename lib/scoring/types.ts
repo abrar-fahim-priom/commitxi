@@ -104,6 +104,7 @@ export interface FounderMeta {
 }
 
 export interface Card {
+  combined?: {login:string; contributions:number}[];
   activity?: { days: number; years: number; repos: number; recent: number };
   calendar?: [string,number][];
   rankedLanguages?: string[];

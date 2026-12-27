@@ -17,6 +17,12 @@ Pick 2 to 11 developers. Their public GitHub stats become speed, finishing, pass
 
 The pitch is a contribution graph with 53 columns, one for each week of the year. Squares change as the teams touch the ball, so every match leaves its own graph.
 
+### Sharing cards
+
+Use `https://commitxi.vercel.app/torvalds` or `https://commitxi.vercel.app/?username=torvalds`. Both open the same player and include a personalized preview for social platforms. The image alone is available at `/torvalds/preview`.
+
+The portfolio edition at `/abrar-fahim-priom?combined=1` combines personal and work activity before scoring. The same flag works for the PNG, preview and card API. Daily counts are summed by date, active dates count once, and language rankings count each shared repository once. Followers are summed per account. Each individual profile stays available for matches.
+
 ### Controls
 
 | Key | With the ball | Without the ball |

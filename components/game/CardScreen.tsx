@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import {playerPath} from "@/lib/share-preview";
 import { SITE } from "@/config/site";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -129,8 +131,8 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
     setBusy(false);
   };
   const share = async (embed: boolean) => {
-    const q = "?" + query(d) + (back ? "&side=back" : "");
-    const url = `${SITE}/${c.login}${embed ? ".png" : ""}${q}`;
+    const q = "?" + query(d) + (c.combined ? "&combined=1" : "") + (back ? "&side=back" : "");
+    const url = SITE + (embed ? "/"+c.login+".png" : playerPath(c.login)) + q;
     const text = embed ? `<img src="${url.replaceAll("&", "&amp;")}" alt="${c.login} on Commit XI" width="270">` : url;
     setNote((await copyText(text)) ? (embed ? "Embed code copied. Paste it into your README." : "Link copied. It opens this exact card.") : text);
   };
@@ -157,7 +159,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
         <CardScene {...scene} place={place} label={`${c.name}, ${c.overall} ${posName(c.position, style)}. Drag to turn the card, or use the Flip button.`} />
         <Reveal card={c} country={d.country} ready={!!shown} sound={sound} toggle={toggle}/>
         <div className="own-info">
-          <div className="xi-label">@{c.login} {c.login==="abrar-fahim-priom"?" · Founder edition":""}</div>
+          <div className="xi-label">{c.combined?"Combined edition · Personal + work":"@"+c.login+(c.login==="abrar-fahim-priom"?" · Founder edition":"")}</div>
           <h1 className="hero-name" style={{ "--len": longest, "--rows": lines.length } as React.CSSProperties}>
             {lines.map((l, i) => <span key={i} style={{ animationDelay: `${0.1 + i * 0.09}s` }}>{l}{i < lines.length - 1 ? " " : ""}</span>)}
           </h1>
@@ -167,7 +169,10 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
           </div>
           <div className="own-do hero-in">
             <a className="btn big" href="#skills">Explore stats ↓</a>
-            <button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
+            {c.combined ? <div className="account-pair">
+              {c.combined.map(p=><a key={p.login} href={playerPath(p.login)}>@{p.login}<b>{p.contributions.toLocaleString("en")} contributions ↗</b></a>)}
+              <small>One rating across both accounts. Shared active dates count once. Open either profile to play.</small>
+            </div> : <><button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
             <form
               className="inline"
               onSubmit={(e) => {
@@ -178,7 +183,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
             >
               <input name="rival" placeholder="A rival's username" aria-label="Rival's GitHub username" required pattern="@?[A-Za-z0-9](?:[A-Za-z0-9]|-){0,38}" title="A GitHub username" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               <button className="btn alt">Play 1v1</button>
-            </form>
+            </form></>}
           </div>
         </div>
         {tools}
@@ -191,7 +196,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
       <Seasons card={c} />
       <Honours card={c} />
       <Studio card={c} d={d} scene={scene} change={change} wear={wear} onBack={() => setBack(true)} tools={tools} />
-      <div className="closing"><a className="btn alt" href="#skills">Back to stats ↑</a><a className="btn alt" href="#compare">Compare players</a><button className="btn" onClick={()=>{sign(toPlayer(c));router.push("/squad")}}>Sign to my team ↗</button></div>
+      <div className="closing"><a className="btn alt" href="#skills">Back to stats ↑</a><a className="btn alt" href="#compare">Compare players</a>{c.combined?<Link className="btn" href="/">Find a player</Link>:<button className="btn" onClick={()=>{sign(toPlayer(c));router.push("/squad")}}>Sign to my team ↗</button>}</div>
     </main>
   );
 }
