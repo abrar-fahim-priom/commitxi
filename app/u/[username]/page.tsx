@@ -1,14 +1,14 @@
 import { after } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Background from "@/components/Background";
+
 import { type GithubError } from "@/lib/github/client";
 import { loadCard } from "@/lib/scout";
-import { getRepoStars } from "@/lib/github/stars";
+
 import { pickFlag } from "@/lib/flagPriority";
 import { recordScout } from "@/lib/analytics";
-import type { Card } from "@/lib/scoring/types";
-import ScoutRoute from "./ScoutRoute";
+
+import Studio from "@/components/xi/Studio";
 
 export const dynamic = "force-dynamic"; // per-user, token-gated, always fresh
 
@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   const res = await loadCard(username);
   if ("card" in res) {
     return {
-      title: `${res.card.name} — ${res.card.overall} ${res.card.finishLabel} · GitFut`,
-      description: `${res.card.name} scouted on GitFut: ${res.card.overall} OVR ${res.card.position}, ${res.card.archetype}.`,
+      title: `${res.card.name} — ${res.card.overall} ${res.card.finishLabel} · Commit XI`,
+      description: `${res.card.name} scouted on Commit XI: ${res.card.overall} OVR ${res.card.position}, ${res.card.archetype}.`,
       alternates: { canonical: `/${res.card.login}` },
       twitter: { card: "summary_large_image" },
       // og:image comes from the file-convention opengraph-image.tsx (the landscape
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
     };
   }
   // Not a real profile — keep these soft-404s out of the index.
-  return { title: `@${username} · GitFut`, robots: { index: false } };
+  return { title: `@${username} · Commit XI`, robots: { index: false } };
 }
 
 function NotScouted({ username, error }: { username: string; error: GithubError }) {
@@ -65,29 +65,9 @@ export default async function Page({
   searchParams: Promise<{ country?: string }>;
 }) {
   const { username } = await params;
-  const { country: override } = await searchParams;
-  // Stars feed the footer "Support the project" link; fetched alongside the
-  // scout (its own 1h cache keeps it cheap) so the report matches the home page.
-  const [res, stars] = await Promise.all([loadCard(username), getRepoStars()]);
-  // Flag priority: a shared-link ?country= override wins, else the GitHub-derived
-  // country. No IP/geo fallback — we never put the *viewer's* country on someone
-  // else's card.
-  let card: Card | null = "card" in res ? res.card : null;
-  let canonicalCountry = ""; // GitHub-derived flag; share links omit ?country= unless overridden
-  if (card) {
-    after(() => recordScout()); // analytics, flushed after the response (serverless-safe)
-    canonicalCountry = pickFlag(null, card.country) ?? ""; // GitHub-derived only
-    const displayCountry = pickFlag(override, card.country) ?? "";
-    card = { ...card, country: displayCountry };
-  }
-  return (
-    <div className="relative min-h-screen overflow-x-hidden text-ink">
-      <Background />
-      {card ? (
-        <ScoutRoute card={card} stars={stars} canonicalCountry={canonicalCountry} />
-      ) : (
-        <NotScouted username={username} error={(res as { error: GithubError }).error} />
-      )}
-    </div>
-  );
+  const q=await searchParams;
+  const res=await loadCard(username);
+  if ("error" in res) return <NotScouted username={username} error={res.error}/>;
+  after(()=>recordScout());
+  return <Studio card={{...res.card,country:pickFlag(q.country,res.card.country)??""}} initial={new URLSearchParams(Object.entries(q).filter(([,v])=>typeof v==="string") as string[][]).toString()}/>;
 }

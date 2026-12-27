@@ -9,6 +9,7 @@ export type Family = "Forward" | "Playmaker" | "Anchor";
 export interface Signals {
   login: string;
   name: string;
+  githubId?: number;
   avatarUrl: string;
   location: string | null;
   followers: number;
@@ -102,8 +103,10 @@ export interface FounderMeta {
 }
 
 export interface Card {
+  rating?: {path: string; paths: Record<string, number>; form: string};
   login: string;
   name: string;
+  githubId?: number;
   avatarUrl: string;
   // country & club are asset keys (public/badges/...), defaulted now and meant
   // to be user-editable later.

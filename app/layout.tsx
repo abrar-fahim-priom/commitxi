@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { SITE } from "@/config/site";
 import type { Metadata, Viewport } from "next";
 import { Bebas_Neue, Inter, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
-import BallCursor from "@/components/BallCursor";
+import "./xi.css";
+import { Layers } from "lucide-react";
 
 // Display — ultra-condensed all-caps for the WC26 "tournament" impact.
 const display = Bebas_Neue({
@@ -27,14 +29,25 @@ const mono = JetBrains_Mono({
 // FUT card fonts (DINPro suite) ported from the Python generator — used by the
 // player card overlays. (Champions-*.otf/ttf are also bundled in ./fonts for
 // future use but not wired here.)
-const dinCond = localFont({ src: "./fonts/DINPro-Cond.otf", variable: "--font-din-cond", display: "swap" });
-const dinBold = localFont({ src: "./fonts/DINPro-CondBold.otf", variable: "--font-din-bold", display: "swap" });
-const dinMedium = localFont({ src: "./fonts/DINPro-CondMedium.otf", variable: "--font-din-medium", display: "swap" });
+const dinCond = localFont({
+  src: "./fonts/DINPro-Cond.otf",
+  variable: "--font-din-cond",
+  display: "swap",
+});
+const dinBold = localFont({
+  src: "./fonts/DINPro-CondBold.otf",
+  variable: "--font-din-bold",
+  display: "swap",
+});
+const dinMedium = localFont({
+  src: "./fonts/DINPro-CondMedium.otf",
+  variable: "--font-din-medium",
+  display: "swap",
+});
 
-const TITLE = "GitFut — your GitHub, rated out of 99";
+const TITLE = "Commit XI — Developer trading cards";
 const DESCRIPTION =
-  "Rate any GitHub profile out of 99 as a FIFA-Ultimate-Team-style player card, scored from real commits, stars and contributions. Get scouted and share your card.";
-
+  "Turn public GitHub activity into a football card. Customize your edition, build a collection and challenge friends.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: TITLE,
@@ -47,14 +60,14 @@ export const metadata: Metadata = {
     "FUT card",
     "GitHub rating",
     "World Cup",
-    "GitFut",
+    "Commit XI",
   ],
   alternates: { canonical: "/" },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
     url: SITE,
-    siteName: "GitFut",
+    siteName: "Commit XI",
     type: "website",
   },
   twitter: {
@@ -65,18 +78,41 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#02001e",
+  themeColor: "#10110f",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="en"
       className={`${display.variable} ${sans.variable} ${mono.variable} ${dinCond.variable} ${dinBold.variable} ${dinMedium.variable} antialiased`}
     >
       <body>
-        <BallCursor />
+        <header className="xi-wrap xi-head">
+          <Link href="/" className="xi-logo">
+            COMMIT <i>XI</i>
+          </Link>
+          <nav>
+            <Link href="/#editions">Editions</Link>
+            <Link href="/#rules">How it works</Link>
+            <Link href="/vault">
+              <Layers size={17} /> Vault
+            </Link>
+          </nav>
+        </header>
         {children}
+        <footer className="xi-wrap xi-foot">
+          <Link href="/">COMMIT XI</Link>
+          <span>
+            By <Link href="https://www.abrarpriom.com/">Abrar Fahim Priom</Link> ·
+            Based on <Link href="https://github.com/Younesfdj/gitfut">GitFut</Link>
+          </span>
+          <Link href="https://github.com/abrar-fahim-priom/gitfut">Source ↗</Link>
+        </footer>
       </body>
     </html>
   );

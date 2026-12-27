@@ -28,7 +28,7 @@ import type { Card } from "@/lib/scoring/types";
 
 export const runtime = "nodejs";
 export const alt =
-  "GitFut Scout Duel — two player cards facing off across a lightning strike";
+  "Commit XI Scout Duel — two player cards facing off across a lightning strike";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

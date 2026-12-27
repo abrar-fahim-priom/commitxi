@@ -38,6 +38,7 @@ export function signalsFromPayload(p: RawPayload, now = Date.now()): Signals {
   const recent_spike = recent_contributions > 2 * (total_contributions_lifetime / Math.max(active_years, 1));
 
   return {
+    githubId:p.databaseId,
     login: p.login,
     name: p.name || p.login,
     avatarUrl: p.avatarUrl || `https://github.com/${p.login}.png?size=480`,
@@ -57,10 +58,7 @@ export function signalsFromPayload(p: RawPayload, now = Date.now()): Signals {
     prs_to_others: p.recentPRs,
     reviews: p.recentReviews,
     issues_closed: p.recentIssues,
-    // Public commits + the private lump. GitHub gives no private-commit count to
-    // third parties (restrictedContributionsCount covers all private activity),
-    // so this is the closest "public + private" figure available.
-    recent_commits: p.recentCommits + p.recentRestricted,
+    recent_commits: p.recentCommits,
     recent_spike,
     years: p.years,
   };

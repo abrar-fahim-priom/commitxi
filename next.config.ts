@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["sharp"],
   // The server reads these assets by computed filename for PNGs and social previews.
   outputFileTracingIncludes: {
-    "/*": ["./app/fonts/*.otf", "./app/fonts/BebasNeue-Regular.ttf", "./public/cards/**/*", "./public/badges/flags/*.png", "./public/awards/still/*.png"],
+    "/*": ["./app/fonts/*.otf", "./app/fonts/BebasNeue-Regular.ttf", "./public/editions/*.png", "./public/cards/**/*", "./public/badges/flags/*.png", "./public/awards/still/*.png"],
   },
   async rewrites() {
     return [

@@ -29,43 +29,21 @@ const base: Signals = {
 
 const withLogin = (login: string): Signals => ({ ...base, login });
 
-describe("buildCard — founder overrides", () => {
-  it("forces younesfdj to a fixed overall above 89", () => {
-    const card = buildCard(withLogin("younesfdj"));
-    expect(card.overall).toBe(93);
-    expect(card.overall).toBeGreaterThan(89);
-  });
-
-  it("forces mawsis to a fixed overall above 89", () => {
-    const card = buildCard(withLogin("mawsis"));
-    expect(card.overall).toBe(91);
-    expect(card.overall).toBeGreaterThan(89);
-  });
-
-  it("gives founders the dedicated 'founder' tier (not auto-promoted to icon)", () => {
-    expect(buildCard(withLogin("younesfdj")).finish).toBe("founder");
-    expect(buildCard(withLogin("mawsis")).finish).toBe("founder");
-  });
-
-  it("attaches per-founder art + accent to the card", () => {
-    const younes = buildCard(withLogin("younesfdj"));
-    expect(younes.founder).toBeDefined();
-    expect(younes.founder?.art).toContain("founder-red");
-    expect(younes.founder?.accent).toBe("#ff2f45");
-
-    const mawsis = buildCard(withLogin("mawsis"));
-    expect(mawsis.founder?.art).toContain("founder-chrome");
-    expect(mawsis.founder?.accent).toBe("#d8dde3");
-  });
-
-  it("matches founder logins case-insensitively", () => {
-    expect(buildCard(withLogin("YounesFDJ")).finish).toBe("founder");
-    expect(buildCard(withLogin("MAWSIS")).overall).toBe(91);
-  });
-
-  it("leaves non-founders untouched", () => {
-    const card = buildCard(withLogin("some-random-dev"));
-    expect(card.finish).not.toBe("founder");
+describe("Commit XI ratings", () => {
+  it.each(["younesfdj", "MAWSIS", "torvalds"])("scores %s by activity alone", login => {
+    const card = buildCard(withLogin(login));
+    expect(card.overall).toBe(buildCard(base).overall);
+    expect(card.finish).toBe(buildCard(base).finish);
     expect(card.founder).toBeUndefined();
+  });
+  it.each([
+    ["Builder", {active_days_recent:310,recent_contributions:3000,total_contributions_lifetime:22000,active_years:10,total_stars_owned:0}],
+    ["Collaborator",{prs_to_others:330,reviews:250,total_stars_owned:0}],
+    ["Creator",{total_stars_owned:8000,followers:3000,languages:15}],
+  ] as const)("rewards %s", (path,signal)=>{
+    const card=buildCard({...base,...signal});
+    expect(card.rating?.path).toBe(path);
+    expect(card.overall).toBeGreaterThanOrEqual(90);
+    expect(card.overall).toBeLessThanOrEqual(99);
   });
 });

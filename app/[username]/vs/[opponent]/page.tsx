@@ -2,10 +2,10 @@ import { after } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Background from "@/components/Background";
-import DuelView from "@/components/DuelView";
+import Match from "@/components/xi/Match";
 import { type GithubError } from "@/lib/github/client";
 import { loadCard } from "@/lib/scout";
-import { getRepoStars } from "@/lib/github/stars";
+
 import { pickFlag } from "@/lib/flagPriority";
 import { recordScout } from "@/lib/analytics";
 import { computeDuel } from "@/lib/duel";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     // folder; Next wires it into og:image + twitter:image automatically, so we
     // only set the copy here. summary_large_image makes X render it full-bleed.
     return {
-      title: `${a.card.name} vs ${b.card.name} · GitFut Duel`,
+      title: `${a.card.name} vs ${b.card.name} · Commit XI Duel`,
       // Score-free on purpose: the fixture poster and this line sell the click,
       // the page plays the match.
       description: `Six stats, one result: @${a.card.login} vs @${b.card.login}, settled on real GitHub numbers.`,
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     };
   }
   return {
-    title: `@${username} vs @${opponent} · GitFut`,
+    title: `@${username} vs @${opponent} · Commit XI`,
     robots: { index: false },
   };
 }
@@ -98,10 +98,10 @@ function MatchPostponed({
 
 export default async function Page({ params }: Params) {
   const { username, opponent } = await params;
-  const [a, b, stars] = await Promise.all([
+  const [a, b] = await Promise.all([
     loadCard(username),
     loadCard(opponent),
-    getRepoStars(),
+
   ]);
 
   if (!("card" in a) || !("card" in b)) {
@@ -121,14 +121,5 @@ export default async function Page({ params }: Params) {
   after(() => Promise.all([recordScout(), recordScout()])); // a duel is two scouts
 
   const duel = computeDuel(withFlag(a.card), withFlag(b.card));
-  return (
-    <div className="relative min-h-screen overflow-x-hidden text-ink">
-      <Background />
-      <DuelView
-        key={`${a.card.login}/vs/${b.card.login}`}
-        duel={duel}
-        stars={stars}
-      />
-    </div>
-  );
+  return <Match duel={duel}/>;
 }

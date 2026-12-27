@@ -59,6 +59,7 @@ export interface RawRepoLanguage {
 export interface RawPayload {
   login: string;
   name: string | null;
+  databaseId?: number;
   avatarUrl: string;
   location: string | null;
   createdAt: string;
@@ -105,6 +106,7 @@ const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 interface UserNode {
   login: string;
   name: string | null;
+  databaseId?: number;
   avatarUrl: string;
   location: string | null;
   createdAt: string;
@@ -248,6 +250,7 @@ function profileQuery(): string {
       user(login: $login) {
         login
         name
+        databaseId
         avatarUrl(size: 480)
         location
         createdAt
@@ -291,6 +294,7 @@ function basicsQuery(): string {
       user(login: $login) {
         login
         name
+        databaseId
         avatarUrl(size: 480)
         location
         createdAt
@@ -658,6 +662,7 @@ function normalize(user: UserNode, years: YearBreakdown[]): RawPayload {
   return {
     login: user.login,
     name: user.name,
+    databaseId:user.databaseId,
     avatarUrl: user.avatarUrl,
     location: user.location,
     createdAt: user.createdAt,
