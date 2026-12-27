@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/config/site";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -125,7 +126,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   };
   const share = async (embed: boolean) => {
     const q = "?" + query(d) + (back ? "&side=back" : "");
-    const url = `${location.origin}/${c.login}${embed ? ".png" : ""}${q}`;
+    const url = `${SITE}/${c.login}${embed ? ".png" : ""}${q}`;
     const text = embed ? `<img src="${url.replaceAll("&", "&amp;")}" alt="${c.login} on Commit XI" width="270">` : url;
     setNote((await copyText(text)) ? (embed ? "Embed code copied. Paste it into your README." : "Link copied. It opens this exact card.") : text);
   };

@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/config/site";
 import gsap from "gsap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ function Squad({ s, captain, from }: { s: Save; captain: string | null; from: st
 
   const challenge = async () => {
     if (!team) return;
-    const url = location.origin + "/match?" + encodeTeam(team);
+    const url = SITE + "/match?" + encodeTeam(team);
     setStatus((await copyText(url)) ? "Challenge link copied. Whoever opens it plays against this team." : url);
   };
 

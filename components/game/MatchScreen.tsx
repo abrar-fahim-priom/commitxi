@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/config/site";
 import gsap from "gsap";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -173,7 +174,7 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
         <Link className="btn alt" href="/squad">Change the team</Link>
         <button
           className="btn alt"
-          onClick={async () => setNote((await copyText(location.origin + "/match?" + encodeTeam(home))) ? "Challenge link copied. Whoever opens it plays against your team." : "Could not copy the link.")}
+          onClick={async () => setNote((await copyText(SITE + "/match?" + encodeTeam(home))) ? "Challenge link copied. Whoever opens it plays against your team." : "Could not copy the link.")}
         >
           Challenge a friend
         </button>

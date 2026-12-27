@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/config/site";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -84,7 +85,10 @@ export default function Versus({ duel: d }: { duel: Duel }) {
             <p>{verdict(sides, over)} The stats set the odds and luck does the rest, so a replay can end differently.</p>
             <div className="row">
               <button className="btn big" onClick={() => go(true)}>Play again</button>
-              <button className="btn alt" onClick={async () => setNote((await copyText(location.href)) ? "Link copied." : location.href)}>Copy link</button>
+              <button className="btn alt" onClick={async () => {
+                const url = SITE + location.pathname + location.search + location.hash;
+                setNote((await copyText(url)) ? "Link copied." : url);
+              }}>Copy link</button>
               <Link className="btn alt" href={`/${b.name}/vs/${a.name}`}>Swap sides</Link>
             </div>
             <form
