@@ -36,15 +36,15 @@ describe("changing the team size", () => {
 });
 
 describe("the save", () => {
-  it("remembers the card style, and treats older or odd saves as eFootball", async () => {
+  it("remembers the card style, and treats older or odd saves as FIFA", async () => {
     let s = await open();
-    expect(s.currentSave().cards).toBe("efootball");
-    s.save({ cards: "fifa" });
-    s = await open();
     expect(s.currentSave().cards).toBe("fifa");
+    s.save({ cards: "efootball" });
+    s = await open();
+    expect(s.currentSave().cards).toBe("efootball");
     for (const cards of [undefined, "pes"]) {
       disk.set(KEY, JSON.stringify({ ...s.EMPTY, cards }));
-      expect((await open()).currentSave().cards).toBe("efootball");
+      expect((await open()).currentSave().cards).toBe("fifa");
     }
   });
 

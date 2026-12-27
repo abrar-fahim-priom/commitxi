@@ -198,6 +198,9 @@ export function buildCard(s: Signals): Card {
   const languageLogo = topLanguageLogo(s.rankedLanguages ?? []);
   return {
     githubId: s.githubId,
+    calendar: s.calendar,
+    activity: {days:s.active_days_recent, years:s.active_years, repos:s.public_repos, recent:s.recent_contributions},
+    rankedLanguages: s.rankedLanguages?.slice(0, 8),
     login: s.login,
     name: s.name,
     avatarUrl: s.avatarUrl,

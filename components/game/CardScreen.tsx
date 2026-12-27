@@ -14,7 +14,10 @@ import { artwork, colorFor, design, families, FIFA, query, sizeOf, type Design }
 import { posName } from "@/lib/xi/faces";
 import { fifaArt } from "@/lib/xi/fifa";
 import type { Place } from "./CardScene";
-import { Attributes, Honours, Rarity, Routes, Seasons } from "./scout/Chapters";
+import { FormGuide } from "./scout/SkillPlot";
+import Training from "./scout/Training";
+import { Compare, Reveal } from "./scout/Showtime";
+import { Honours, Rarity, Routes, Seasons } from "./scout/Chapters";
 import Studio from "./scout/Studio";
 import { useMotion } from "./scout/useMotion";
 import { ROLE_NAME } from "./SquadScreen";
@@ -57,7 +60,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   const [picked, setPicked] = useState(() => new URLSearchParams(initial).has("style"));
   const saved = useCardStyle();
   const d = useMemo<Design>(
-    () => (!picked && saved === "fifa" ? { ...own, family: FIFA, color: own.color === colorFor(c, own.family) ? colorFor(c, FIFA) : own.color } : own),
+    () => (!picked && saved === "efootball" ? { ...own, family: 0, color: own.color === colorFor(c, own.family) ? colorFor(c, 0) : own.color } : own),
     [c, own, picked, saved],
   );
   const style = d.family === FIFA ? "fifa" : "efootball";
@@ -65,6 +68,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   const [got, setGot] = useState<Assets | null>(null);
   // The light travels with the art, so a change turns the card once, not twice.
   const [shown, setShown] = useState<{ art: CardArt | null; tone: string; foil: number } | null>(null);
+  const [sound,toggle]=useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const tone = d.family === FIFA ? toneOf({ finish: c.finish, ovr: c.overall }) : d.color;
@@ -136,6 +140,11 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
       <button className="tool" onClick={() => share(false)}>Copy link</button>
       <button className="tool" onClick={download} disabled={busy || !got}>{busy ? "Rendering…" : "Download"}</button>
       <button className="tool" onClick={() => share(true)}>README embed</button>
+      <button className="tool" disabled={!got||busy} onClick={async()=>{
+        if(!got)return;
+        setBusy(true);setNote("Rendering a five-second clip…");
+        try{const {highlight}=await import("@/lib/game/highlight");setNote(await highlight(c,draw(got,false),tone))}catch{setNote("Highlight unavailable. Try the PNG download.")}finally{setBusy(false)}
+      }}>Save highlight</button>
       <p role="status">{note}</p>
     </div>
   );
@@ -146,7 +155,9 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
     <main className="scout" ref={root} style={{ "--tone": tone } as React.CSSProperties}>
       <section className="own">
         <CardScene {...scene} place={place} label={`${c.name}, ${c.overall} ${posName(c.position, style)}. Drag to turn the card, or use the Flip button.`} />
+        <Reveal card={c} country={d.country} ready={!!shown} sound={sound} toggle={toggle}/>
         <div className="own-info">
+          <div className="xi-label">@{c.login} {c.login==="abrar-fahim-priom"?" · Founder edition":""}</div>
           <h1 className="hero-name" style={{ "--len": longest, "--rows": lines.length } as React.CSSProperties}>
             {lines.map((l, i) => <span key={i} style={{ animationDelay: `${0.1 + i * 0.09}s` }}>{l}{i < lines.length - 1 ? " " : ""}</span>)}
           </h1>
@@ -155,7 +166,8 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
             <p><b>{c.archetype}, {ROLE_NAME[c.position]}</b>{blurb}.</p>
           </div>
           <div className="own-do hero-in">
-            <button className="btn big" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
+            <a className="btn big" href="#skills">Explore stats ↓</a>
+            <button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
             <form
               className="inline"
               onSubmit={(e) => {
@@ -171,12 +183,15 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
         </div>
         {tools}
       </section>
-      <Attributes card={c} />
+      <Training card={c} number={d.number||"11"} country={d.country} sound={sound}/>
+      <FormGuide card={c}/>
+      <Compare card={c}/>
       <Routes card={c} />
       <Rarity card={c} look={d} photo={got?.photo ?? ""} logo={got?.logo ?? ""} flag={got?.flag ?? ""} />
       <Seasons card={c} />
       <Honours card={c} />
       <Studio card={c} d={d} scene={scene} change={change} wear={wear} onBack={() => setBack(true)} tools={tools} />
+      <div className="closing"><a className="btn alt" href="#skills">Back to stats ↑</a><a className="btn alt" href="#compare">Compare players</a><button className="btn" onClick={()=>{sign(toPlayer(c));router.push("/squad")}}>Sign to my team ↗</button></div>
     </main>
   );
 }

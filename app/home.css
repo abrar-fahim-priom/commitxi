@@ -98,3 +98,8 @@
 @media (prefers-reduced-motion: reduce) {
   .corner-card, .eleven-card[data-in] { animation: none; }
 }
+.hero-who small {display:block;color:var(--tone);margin-bottom:15px}
+@media(min-width:1101px){.small-open{display:none}}
+.hero-foot ul{overflow-x:auto;padding-block:6px;max-width:100%;scrollbar-width:thin}
+.hero-foot li{flex:none}
+@media(max-width:940px){.hero-foot {padding-left:0;gap:10px}.hero-foot ul{gap:4px}.hero-foot button img{width:36px;height:36px}}

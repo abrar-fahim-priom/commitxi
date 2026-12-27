@@ -5,6 +5,7 @@ import { AWARD_META, groupAwards } from "@/lib/awards";
 import type { Card, StatKey, YearBreakdown } from "@/lib/scoring/types";
 import { artwork, colorFor, families, type Design } from "@/lib/xi/card";
 import { KINDS, kindOf, type Kind } from "@/lib/xi/faces";
+import {metric} from "@/lib/game/training";
 import { svgUrl } from "@/lib/game/cardArt";
 
 const n = (v: number) => v.toLocaleString("en");
@@ -13,39 +14,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const firstName = (c: Card) => c.name.trim().split(/\s+/)[0] || c.login;
 
 /** Each attribute, with the numbers from this person's profile that feed it. */
-function sources(c: Card): Record<StatKey, [string, string, string]> {
-  // The report leaves zeros out, so a missing count is a zero.
-  const of = (label: string) => c.report.metrics.find((m) => m.label === label)?.value ?? 0;
-  const has = (label: string) => c.report.metrics.some((m) => m.label === label);
+export function sources(c: Card): Record<StatKey, [string, string, string]> {
+  const of = (label:string)=>metric(c,label);
+  const has = (label:string)=>of(label)>0;
   const years = c.years?.length ?? 0;
   return {
-    pac: ["Speed", cap(many(of("Commits"), "commit")) + " this year", "How often they are active, and how much they do on those days"],
+    pac: ["Speed", cap(many(of("Active days"), "active day")) + (c.activity ? " · "+many(c.activity.recent,"contribution") : "") + " in the last year", "How often they are active, and how much they do on those days"],
     sho: ["Finishing", `${cap(many(of("Stars earned"), "star"))} and ${many(of("Followers"), "follower")}`, "Stars on their own repos count most"],
-    pas: ["Passing", `${cap(many(of("Pull requests"), "pull request"))} this year, ${many(of("Followers"), "follower")}`, "Work sent to other people's projects counts most"],
+    pas: ["Passing", `${cap(many(of("Pull requests"), "pull request"))} in the last year, ${many(of("Followers"), "follower")}`, "Pull requests count more than followers"],
     dri: ["Dribbling", cap(many(of("Languages"), "language")) + (has("Repositories") ? ` across ${many(of("Repositories"), "public repo")}` : ""), "How many languages they use, and how many repos they keep"],
-    def: ["Defending", `${cap(many(of("Code reviews"), "code review"))} and ${many(of("Issues"), "issue")} this year`, "Reviews count more than issues"],
-    phy: ["Physical", cap(many(of("Contributions"), "contribution")) + (years ? ` over ${many(years, "year")}` : " in total"), "Everything they have ever done, and for how long"],
+    def: ["Defending", `${cap(many(of("Code reviews"), "code review"))} and ${many(of("Issues"), "issue")} in the last year`, "Reviews count more than issues"],
+    phy: ["Physical", cap(many(of("Contributions"), "contribution")) + (years ? ` over ${many(years, "year")}` : " in total"), "Career contributions and years of activity"],
   };
-}
-
-export function Attributes({ card: c }: { card: Card }) {
-  const from = sources(c);
-  const order = (Object.keys(from) as StatKey[]).sort((a, b) => c.stats[b] - c.stats[a]);
-  return (
-    <section className="chapter" data-chapter aria-labelledby="ch-play">
-      <h2 id="ch-play" data-rise>{firstName(c)}&rsquo;s best is {from[order[0]][0].toLowerCase()}.</h2>
-      <ol className="attrs">
-        {order.map((k) => (
-          <li key={k}>
-            <strong data-count={c.stats[k]}>{c.stats[k]}</strong>
-            <h3>{from[k][0]}</h3>
-            <p><b>{from[k][1]}</b><span>{from[k][2]}</span></p>
-            <div className="lights" aria-hidden><i data-grow="x" style={{ width: c.stats[k] + "%" }} /></div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
 }
 
 const ROUTE: Record<string, string> = {
@@ -124,13 +104,13 @@ export function Seasons({ card: c }: { card: Card }) {
   const top = Math.max(1, ...years.map(total));
   const peak = years.findIndex((y) => total(y) === top);
   const [at, setAt] = useState(peak);
-  if (years.length < 2) return null;
+  if (!years.length || peak < 0) return null;
   const y = years[at], running = y.year === new Date().getFullYear();
   const parts = ([["commits", "commit"], ["prs", "pull request"], ["reviews", "review"], ["issues", "issue"], ["restricted", "private contribution"]] as const).filter(([k]) => y[k]).map(([k, one]) => many(y[k], one));
   return (
     <section className="chapter seasons" data-chapter aria-labelledby="ch-years">
       <header>
-        <h2 id="ch-years" data-rise>{years.length} seasons. The best was {years[peak].year}.</h2>
+        <h2 id="ch-years" data-rise>{years.length === 1 ? "First season" : years.length+" seasons"}. Peak year · {years[peak].year}</h2>
         <p aria-live="polite"><strong>{y.year}{running ? " so far" : ""}: {n(total(y))}</strong><span>{parts.join(", ") || "A quiet year"}</span></p>
       </header>
       <ol style={{ "--n": years.length } as React.CSSProperties}>

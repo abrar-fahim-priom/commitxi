@@ -12,7 +12,8 @@ Pick 2 to 11 developers. Their public GitHub stats become speed, finishing, pass
 - **Pick real opponents.** Play against the contributors of any GitHub repository, a group of well-known developers, or a friend's team. Beat them and you sign one of their players. A draw can go to penalties.
 - **Settle it from the spot.** Put two developers head to head at `/<username>/vs/<username>`. The penalties play themselves, and their stats decide them.
 - **Send a challenge.** Your whole team fits in a link. Anyone who opens it can play against you.
-- **See a player card.** Every GitHub user has one at `/<username>`, with an image at `/<username>.png`. The rating decides the design, from Squad up to Hall of fame, and each one is drawn from something on GitHub: a contribution graph, branches, a streak, a year of commits. Prefer the classic look? Switch every card in the game between eFootball and FIFA style, or add `?style=FIFA` to a card link.
+- **See a player card.** Every GitHub user has one at `/<username>`, with an image at `/<username>.png`. The rating decides the design, from Squad up to Hall of fame, and each one is drawn from something on GitHub: a contribution graph, branches, a streak, a year of commits. FIFA is the default. Switch to eFootball or add `?style=Matchday` to a card link.
+- **Explore a profile.** Select a skill on the radar to see its GitHub inputs, play six optional drills, compare players, and export a vertical highlight. Personal bests stay in your browser. Live profiles also show daily and weekly activity when GitHub returns a contribution calendar.
 
 The pitch is a contribution graph with 53 columns, one for each week of the year. Squares change as the teams touch the ball, so every match leaves its own graph.
 

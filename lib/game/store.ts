@@ -28,7 +28,7 @@ export const EMPTY: Save = {
   bench: [],
   record: { won: 0, drawn: 0, lost: 0 },
   muted: false,
-  cards: "efootball",
+  cards: "fifa",
 };
 
 let state: Save | null = null;
@@ -39,7 +39,7 @@ function read(): Save {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (s?.v === 1 && Array.isArray(s.players) && s.players.length >= MIN_TEAM && s.players.length <= MAX_TEAM && Object.hasOwn(FORMATIONS, s.formation))
       // Only the fields in use: older saves also carry a cup run.
-      return { ...(Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, s[k] ?? v])) as unknown as Save), cards: s.cards === "fifa" ? "fifa" : "efootball" };
+      return { ...(Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, s[k] ?? v])) as unknown as Save), cards: s.cards === "efootball" ? "efootball" : "fifa" };
   } catch {
     /* unreadable or blocked storage: start fresh */
   }

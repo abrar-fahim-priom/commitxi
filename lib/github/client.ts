@@ -73,6 +73,7 @@ export interface RawPayload {
   recentIssues: number;
   recentRestricted: number; // last-year private contributions (count only)
   recentActiveDays: number;
+  calendar?: [string, number][];
   lifetimeContributions: number; // all years, all types, incl. private
   years: YearBreakdown[]; // per-year breakdown behind it, oldest first (failed years omitted)
 }
@@ -139,7 +140,7 @@ interface UserNode {
       };
     }[];
     contributionCalendar: {
-      weeks: { contributionDays: { contributionCount: number }[] }[];
+      weeks: { contributionDays: { date?: string; contributionCount: number }[] }[];
     };
   };
 }
@@ -269,7 +270,7 @@ function profileQuery(): string {
             contributions { totalCount }
             repository { nameWithOwner isFork isPrivate primaryLanguage { name } }
           }
-          contributionCalendar { weeks { contributionDays { contributionCount } } }
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
         }
       }
     }`;
@@ -323,7 +324,7 @@ function recentWindowQuery(fromIso: string, toIso: string): string {
             contributions { totalCount }
             repository { nameWithOwner isFork isPrivate primaryLanguage { name } }
           }
-          contributionCalendar { weeks { contributionDays { contributionCount } } }
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
         }
       }
     }`;
@@ -676,6 +677,8 @@ function normalize(user: UserNode, years: YearBreakdown[]): RawPayload {
     recentIssues: user.recent.totalIssueContributions,
     recentRestricted: user.recent.restrictedContributionsCount,
     recentActiveDays,
+    calendar: user.recent.contributionCalendar.weeks.flatMap(w => w.contributionDays.flatMap(d =>
+      d.date ? [[d.date, d.contributionCount] as [string, number]] : [])) ,
     lifetimeContributions,
     years,
   };

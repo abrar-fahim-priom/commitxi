@@ -1,0 +1,175 @@
+import type { Card, StatKey } from "../scoring/types";
+export const skills: Record<StatKey, [string, string, string, string]> = {
+  pac: [
+    "Speed",
+    "Touchline sprint",
+    "Alternate left and right to build speed. Land 30 strides in ten seconds.",
+    "Build a regular rhythm of meaningful contributions on more days.",
+  ],
+  sho: [
+    "Finishing",
+    "Top bins",
+    "Shoot as the marker crosses the gold zone. Five attempts.",
+    "Publish useful projects people want to star. Stars on your own repositories carry the most weight.",
+  ],
+  pas: [
+    "Passing",
+    "Give and go",
+    "Pass to the highlighted teammate before the lane closes.",
+    "Contribute pull requests to other projects. Followers also contribute to this score.",
+  ],
+  dri: [
+    "Dribbling",
+    "Slalom",
+    "Cut to the indicated side before each cone. The gates get faster.",
+    "Explore a new language or maintain projects across different stacks.",
+  ],
+  def: [
+    "Defending",
+    "Last defender",
+    "Wait for the break, then block on the indicated side. Early tackles miss.",
+    "Review changes and help resolve issues. Reviews carry extra weight.",
+  ],
+  phy: [
+    "Physical",
+    "Second wind",
+    "Hold to run and release to recover. Stay in the gold band.",
+    "Keep contributing across seasons. Career volume and active years both count.",
+  ],
+};
+export const clamp = (n: number) => Math.max(0, Math.min(1, n));
+export function metric(c: Card, label: string) {
+  if (c.activity) {
+    if (label === "Active days") return c.activity.days;
+    if (label === "Active years") return c.activity.years;
+    if (label === "Repositories") return c.activity.repos;
+  }
+  return c.report.metrics.find((m) => m.label === label)?.value ?? 0;
+}
+export const strongest = (c: Card) =>
+  (Object.keys(skills) as StatKey[]).sort((a, b) => c.stats[b] - c.stats[a])[0];
+export const cabinet = (c: Card) => {
+  const high = (c.years || []).reduce((a, y) => Math.max(a, y.commits), 0);
+  return [
+    ["Golden boot", "Stars earned", metric(c, "Stars earned"), 100],
+    ["Playmaker", "Pull requests", metric(c, "Pull requests"), 25],
+    ["Iron lungs", "Active days", metric(c, "Active days"), 150],
+    ["Clean sheet", "Code reviews", metric(c, "Code reviews"), 25],
+    ["Polyglot", "Languages", metric(c, "Languages"), 5],
+    ["Club legend", "Active years", metric(c, "Active years"), 5],
+    ["Centurion", "Commits in one season", high, 100],
+  ].map(([title, label, count, goal]) => ({
+    title: String(title),
+    label: String(label),
+    count: Number(count),
+    goal: Number(goal),
+  }));
+};
+export type Side = -1 | 1;
+export function drill(k: StatKey, rating: number, seed = 1) {
+  const count = k === "sho" ? 5 : k === "dri" ? 10 : 8;
+  const length = k === "pac" ? 10 : k === "phy" ? 15 : k === "sho" ? 12 : 12.8;
+  const rounds = Array.from({ length: count }, (_, i) => {
+    const left = k === "dri" ? i % 2 === 0 : Math.sin(seed * 73 + i * 91) > 0;
+    return {
+      side: (left ? -1 : 1) as Side,
+      delay: 0.24 + 0.29 * Math.abs(Math.sin(seed + i * 77)),
+      target: 0.5 + 0.29 * Math.sin(seed + 9 * i),
+    };
+  });
+  return {
+    k,
+    rating,
+    count,
+    length,
+    rounds,
+    t: 0,
+    score: 0,
+    stamina: 0.66,
+    held: false,
+    step: 0,
+    prev: 0,
+    answered: -1,
+    hit: false,
+    event: -5,
+    dir: 0,
+    done: false,
+    feedback: "",
+  };
+}
+export type Round = ReturnType<typeof drill>;
+export function frame(r: Round) {
+  const pos =
+    r.k === "dri"
+      ? r.count * ((0.7 * r.t) / r.length + 0.3 * (r.t / r.length) ** 2)
+      : (r.t / r.length) * r.count;
+  const i = Math.min(r.count - 1, Math.floor(pos)),
+    p = pos - i,
+    round = r.rounds[i];
+  const open = r.k !== "def" || p >= round.delay;
+  const marker = 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
+  const width = 0.065 + r.rating * 0.00065;
+  return { ...round, i, p, open, marker, width };
+}
+export function press(r: Round, side: Side) {
+  if (r.done) return;
+  const { i, open, marker, target, width, side: expected } = frame(r);
+  if (r.k === "phy") {
+    r.held = true;
+    return;
+  }
+  if (r.k === "pac") {
+    if (side === r.prev) return;
+    r.prev = side;
+    r.step++;
+    r.score = Math.min(100, Math.round((r.step / 30) * 100));
+    r.hit = true;
+    r.feedback = r.step + " strides";
+  } else {
+    if (r.answered === i) return;
+    r.answered = i;
+    r.hit =
+      r.k === "sho"
+        ? Math.abs(marker - target) <= width
+        : open && side === expected;
+    if (r.hit) r.step++;
+    r.score = Math.round((r.step / r.count) * 100);
+    r.feedback = r.hit
+      ? {
+          sho: "Goal!",
+          pas: "Connected",
+          dri: "Clean turn",
+          def: "Intercepted",
+        }[r.k]
+      : !open
+        ? "Too early"
+        : "Miss";
+  }
+  r.dir = side;
+  r.event = r.t;
+}
+export function tick(r: Round, dt: number) {
+  if (r.done) return;
+  const was = frame(r).i;
+  const delta = Math.min(dt, r.length - r.t);
+  r.t += delta;
+  if (r.k === "phy") {
+    r.stamina = clamp(
+      r.stamina + delta * (r.held ? -0.42 + r.rating * 0.001 : 0.26),
+    );
+    if (r.stamina >= 0.42 && r.stamina <= 0.74)
+      r.score = Math.min(100, r.score + (delta / r.length) * 100);
+  }
+  if (
+    frame(r).i !== was &&
+    r.answered !== was &&
+    r.k !== "phy" &&
+    r.k !== "pac"
+  ) {
+    r.feedback = "Out of time";
+    r.event = r.t;
+    r.hit = false;
+  }
+  r.done = r.t >= r.length;
+  if (r.done) r.score = Math.round(r.score);
+}

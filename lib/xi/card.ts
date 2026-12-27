@@ -26,9 +26,10 @@ export const colorFor = (card: Card, family: number) =>
 /** Export size in pixels. */
 export const sizeOf = (d: Design) => ({ width: 810, height: d.family === SIGNATURE ? 1200 : d.family === FIFA ? FIFA_H * 1.5 : H * 1.5 });
 
-/** Read a design from a link. Retired style names fall back to Matchday. */
+/** Read a design from a link. Unspecified or retired styles use FIFA. */
 export function design(card: Card, q = new URLSearchParams()): Design {
-  const family = Math.max(0, families.findIndex((v) => v.toLowerCase() === q.get("style")?.toLowerCase()));
+  const found = families.findIndex((v) => v.toLowerCase() === q.get("style")?.toLowerCase());
+  const family = found < 0 ? FIFA : found;
   const color = q.get("color") || "";
   return {
     family,

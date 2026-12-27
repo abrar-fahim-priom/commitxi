@@ -8,6 +8,7 @@ import "./game.css";
 import "./card.css";
 import "./home.css";
 import "./scout.css";
+import "./training.css";
 import "./duel.css";
 import BallCursor from "@/components/BallCursor";
 

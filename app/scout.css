@@ -35,16 +35,7 @@
 .chapter header p, .routes > div > p { margin-top: 16px; max-width: 54ch; color: var(--text-2); font-size: 1.06rem; }
 .fine { color: var(--text-2); font-size: 0.92rem; }
 
-.attrs { margin-top: clamp(22px, 4vh, 44px); }
-.attrs li { display: grid; grid-template-columns: 9.6rem 13rem minmax(0, 1fr); column-gap: 20px; align-items: center; padding: 16px 0 20px; }
-.attrs strong { font-size: clamp(4rem, 7.4vw, 6.6rem); font-stretch: 70%; font-weight: 900; line-height: 0.82; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.attrs li:first-child strong { color: var(--tint); }
-.attrs h3 { font-size: clamp(1.15rem, 2vw, 1.6rem); }
-.attrs b { display: block; font-size: 1.08rem; font-weight: 700; }
-.attrs p span { color: var(--text-2); font-size: 0.94rem; }
 /* 33 floodlight cells, three points each */
-.lights { grid-column: 1 / -1; margin-top: 14px; height: 14px; --cells: repeating-linear-gradient(90deg, #000 0 calc(100% / 33 - 4px), transparent calc(100% / 33 - 4px) calc(100% / 33)); background: var(--panel-2); -webkit-mask: var(--cells); mask: var(--cells); }
-.lights i { display: block; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 45%, var(--night)), var(--tone) 70%, #fff); }
 
 .routes { display: grid; grid-template-columns: 5fr 7fr; gap: 40px clamp(32px, 6vw, 96px); align-items: center; }
 .routes li { padding: 18px 0; color: var(--text-2); }
@@ -109,7 +100,6 @@
 @media (max-width: 1100px) {
   .own-do form { flex-basis: 320px; }
   .own > .tools { left: 73%; }
-  .attrs li { grid-template-columns: 7.4rem 9rem minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
   .scout { --card-h: min(52dvh, 112vw); }
@@ -122,9 +112,6 @@
   .own-do .btn.big { width: 100%; }
   .own-do form { flex: 1 1 100%; }
   .own > .tools { position: relative; left: auto; bottom: auto; transform: none; width: auto; max-width: none; margin-top: 14px; }
-  .attrs li { grid-template-columns: 5.2rem minmax(0, 1fr); column-gap: 14px; }
-  .attrs strong { grid-row: span 2; font-size: 4.2rem; }
-  .lights { height: 10px; margin-top: 10px; --cells: repeating-linear-gradient(90deg, #000 0 calc(100% / 33 - 2px), transparent calc(100% / 33 - 2px) calc(100% / 33)); }
   .routes { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .tiers { display: flex; align-items: end; gap: 18px; margin-inline: calc(-1 * var(--gutter)); padding: 40px var(--gutter) 8px; overflow-x: auto; scroll-snap-type: x proximity; }
   .tiers li { flex: 0 0 42vw; scroll-snap-align: center; }

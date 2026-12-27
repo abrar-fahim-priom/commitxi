@@ -61,5 +61,6 @@ export function signalsFromPayload(p: RawPayload, now = Date.now()): Signals {
     recent_commits: p.recentCommits,
     recent_spike,
     years: p.years,
+    calendar: p.calendar,
   };
 }

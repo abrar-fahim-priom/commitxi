@@ -6,5 +6,5 @@ export const CLUB_LOGINS = {
   hydration: ["gaearon", "yyx990803", "Rich-Harris", "tannerlinsley", "shadcn", "leerob", "timneutkens", "acdlite", "sebmarkbage", "antfu", "posva", "ryansolid", "developit", "adamwathan", "rauchg", "t3dotgg"],
   gradient: ["karpathy", "fchollet", "soumith", "ggerganov", "hwchase17", "lucidrains", "jph00", "rasbt", "thomwolf", "AUTOMATIC1111", "comfyanonymous", "geohot", "rwightman"],
   kernel: ["torvalds", "gregkh", "antirez", "bellard", "mitchellh", "andrewrk", "rui314", "jart", "brendangregg", "matklad", "dtolnay", "BurntSushi", "steveklabnik", "alexcrichton", "tpope", "bnoordhuis"],
-  free: ["dhh", "mojombo", "defunkt", "schacon", "taylorotwell", "fabpot", "matz", "josevalim", "ThePrimeagen", "tenderlove", "JakeWharton", "mrdoob", "mbostock", "evanw", "jarred-sumner", "ry", "junegunn", "jessfraz", "kelseyhightower", "Younesfdj", "abrar-fahim-priom"],
+  free: ["dhh", "mojombo", "defunkt", "schacon", "taylorotwell", "fabpot", "matz", "josevalim", "ThePrimeagen", "tenderlove", "JakeWharton", "mrdoob", "mbostock", "evanw", "jarred-sumner", "ry", "junegunn", "jessfraz", "kelseyhightower", "Younesfdj", "abrar-fahim-priom", "abrarfahim-hubxpert"],
 } as const;

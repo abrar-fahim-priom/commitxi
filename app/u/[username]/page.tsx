@@ -19,7 +19,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const res = await loadCard(username);
   if ("card" in res) {
     const c = res.card, look = cardQuery(q);
-    const pos = posName(c.position, q.style === "FIFA" ? "fifa" : "efootball");
+    const pos = posName(c.position, !q.style || String(q.style).toUpperCase() === "FIFA" ? "fifa" : "efootball");
     return {
       ...sharePreview({
         title: `${c.name}, ${c.overall} ${pos} · Commit XI`,
@@ -69,5 +69,5 @@ export default async function Page({
   const res=await loadCard(username);
   if ("error" in res) return <NotScouted username={username} error={res.error}/>;
   after(()=>recordScout());
-  return <CardScreen card={{...res.card,country:pickFlag(q.country,res.card.country)??""}} initial={new URLSearchParams(Object.entries(q).filter(([,v])=>typeof v==="string") as string[][]).toString()}/>;
+  return <CardScreen key={res.card.login} card={{...res.card,country:pickFlag(q.country,res.card.country)??""}} initial={new URLSearchParams(Object.entries(q).filter(([,v])=>typeof v==="string") as string[][]).toString()}/>;
 }

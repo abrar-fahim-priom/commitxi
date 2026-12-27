@@ -89,5 +89,6 @@ export function fifaFace(c: FifaCard & { position: Position; stats: Stats }, o: 
   out += image(src.flag, 95, 272, 80, 47, "xMidYMid meet") + badge(103, 346, 64);
   out += write("b", name, 270, 507, 70, ink, { middle: true });
   for (const [key, tag, x, y] of CELLS) out += write("b", two(c.stats[key]), x, y, 55, ink) + write("c", tag, x + 60, y - 1, 50, ink, { spacing: 2 });
+  if(c.login.toLowerCase()==="abrar-fahim-priom")out+=write("c","FOUNDER XI",270,767,23,ink,{middle:true,spacing:3});
   return out;
 }

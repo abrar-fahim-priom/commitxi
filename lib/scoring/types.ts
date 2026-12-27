@@ -7,6 +7,7 @@ export type Position = "ST" | "RW" | "CAM" | "CM" | "CDM" | "LB" | "CB" | "GK";
 export type Family = "Forward" | "Playmaker" | "Anchor";
 
 export interface Signals {
+  calendar?: [string,number][];
   login: string;
   name: string;
   githubId?: number;
@@ -103,6 +104,9 @@ export interface FounderMeta {
 }
 
 export interface Card {
+  activity?: { days: number; years: number; repos: number; recent: number };
+  calendar?: [string,number][];
+  rankedLanguages?: string[];
   rating?: {path: string; paths: Record<string, number>; form: string};
   login: string;
   name: string;

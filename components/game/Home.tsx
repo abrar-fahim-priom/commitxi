@@ -19,14 +19,16 @@ import HomeEleven from "./HomeEleven";
 import { STAT_NAME } from "./PlayerTile";
 
 const CardScene = dynamic(() => import("./CardScene"), { ssr: false });
-const FACES = ["torvalds", "gaearon", "ThePrimeagen", "karpathy", "sindresorhus", "yyx990803", "mitchellh"].map(inRoster).filter((p) => p !== null);
+const FACES = ["torvalds", "abrar-fahim-priom", "abrarfahim-hubxpert", "gaearon", "ThePrimeagen", "karpathy", "sindresorhus", "yyx990803", "mitchellh"].map(inRoster).filter((p) => p !== null);
 
 // The card stands in the middle on a wide screen and at the top on a phone.
 const place: Place = (w, h) => (w < 760 ? { x: 0.5, y: 0.485, size: 0.7 } : w < 1100 ? { x: 0.72, y: 0.5, size: Math.min(0.78, (w * 0.5) / h) } : { x: 0.53, y: 0.5, size: 0.83 });
 
 export default function Home({ style }: { style: string | null }) {
   const router = useRouter();
-  const cards = useCardStyle();
+  const saved = useCardStyle();
+  const [override, setOverride] = useState<"fifa" | "efootball" | null>(null);
+  const cards = override ?? (style ? style === "FIFA" ? "fifa" : "efootball" : saved);
   const [who, setWho] = useState<Player>(FACES[0]);
   const [mine, setMine] = useState(false);
   const [art, setArt] = useState<{ art: CardArt; tone: string; foil: number } | null>(null);
@@ -53,7 +55,7 @@ export default function Home({ style }: { style: string | null }) {
   const pick = (p: Player) => { touched.current = true; setMine(false); setWho(p); };
 
   const words = useMemo(() => who.name.toUpperCase(), [who]);
-  const link = `/${who.login}${style ? "?style=" + encodeURIComponent(style) : ""}`;
+  const link = "/" + who.login + "?style=" + encodeURIComponent((!override && style) || (cards === "fifa" ? "FIFA" : "Matchday"));
   const long = Math.max(...who.name.split(/\s+/).map((x) => x.length));
   return (
     <main className="home" style={{ "--tone": toneOf(who) } as React.CSSProperties}>
@@ -79,12 +81,13 @@ export default function Home({ style }: { style: string | null }) {
             }}
           >
             <input name="user" aria-label="GitHub username" placeholder="GitHub username" required onFocus={() => { touched.current = true; }} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-            <button className={mine ? "btn alt" : "btn"} disabled={busy}>{busy ? "Scouting…" : "Show my card"}</button>
+            <button className={mine ? "btn alt" : "btn"} disabled={busy}>{busy ? "Scouting…" : "Find player"}</button>
           </form>
+          {!mine && <Link className="link small-open" prefetch={false} href={link}>Open full card · @{who.login}</Link>}
           {error && <p role="alert" className="error">{error}</p>}
           {mine && (
             <div className="row">
-              <Link className="btn" href={link}>Open the full card</Link>
+              <Link className="btn" prefetch={false} href={link}>Open full card</Link>
               <a className="btn alt" href="#duel">Play 1v1</a>
             </div>
           )}
@@ -92,23 +95,24 @@ export default function Home({ style }: { style: string | null }) {
 
         <div className="hero-who" aria-live="polite">
           <p className="hero-name" style={{ fontSize: `clamp(1.8rem, ${(32 / long).toFixed(2)}vw, 4.6rem)` }}>{who.name}</p>
+          <small>@{who.login}{who.login === "abrar-fahim-priom" ? " · Founder" : who.login === "abrarfahim-hubxpert" ? " · Work" : ""}</small>
           <dl>
             {(Object.keys(STAT_NAME) as StatKey[]).map((k) => (
               <div key={k}><dt>{STAT_NAME[k]}</dt><dd>{who.stats[k]}</dd><i style={{ width: who.stats[k] + "%" }} /></div>
             ))}
           </dl>
-          {!mine && <Link className="link" href={link}>{who.ovr} {posName(who.pos, cards)}. See the full card</Link>}
+          {!mine && <Link className="link" prefetch={false} href={link}>{who.ovr} {posName(who.pos, cards)}. Open full card</Link>}
         </div>
 
         <div className="hero-foot">
-          <ul aria-label="Other cards">
+          <ul aria-label="Featured developers">
             {FACES.map((p) => (
               <li key={p.login}>
-                <button onClick={() => pick(p)} aria-pressed={p.login === who.login} aria-label={`Show ${p.name}`}><img src={p.avatar} alt="" width={44} height={44} /></button>
+                <button onClick={() => pick(p)} aria-pressed={p.login === who.login} title={p.name+" · @"+p.login} aria-label={`Show ${p.name} @${p.login}`}><img src={p.avatar} alt="" width={44} height={44} /></button>
               </li>
             ))}
           </ul>
-          <CardSwitch />
+          <CardSwitch value={cards} onChange={setOverride} />
         </div>
       </section>
 
