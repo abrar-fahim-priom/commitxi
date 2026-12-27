@@ -6,7 +6,7 @@ export interface Sources {
   photo?: string;
   flag?: string;
   logo?: string;
-  /** Background art, for the FIFA-style card. */
+  /** Edition artwork for the card. */
   art?: string;
 }
 

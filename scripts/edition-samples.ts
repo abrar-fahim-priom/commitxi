@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { artwork, design, families } from "../lib/xi/card";
+import { artwork, backgroundFor, design, families } from "../lib/xi/card";
 import { SAMPLE_CARDS } from "../lib/github/samples";
 import sharp from "sharp";
 const c = {
@@ -21,6 +21,14 @@ Promise.all(
           design(c, new URLSearchParams({ style, country: "bd" })),
           data("public/striker.jpg", "jpeg"),
           data("public/badges/flags/bd.png", "png"),
+          false,
+          "",
+          backgroundFor(c, families.indexOf(style))
+            ? data(
+                "public" + backgroundFor(c, families.indexOf(style)),
+                style === "FIFA" ? "png" : "jpeg",
+              )
+            : "",
         ),
       ),
     )

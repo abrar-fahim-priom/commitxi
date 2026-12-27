@@ -53,13 +53,13 @@
 .rarity h2 { max-width: 26ch; }
 .tiers { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 1.8vw, 26px); align-items: end; margin-top: clamp(40px, 8vh, 84px); }
 .tiers li { position: relative; display: grid; gap: 2px; text-align: center; }
-.tiers img { width: 100%; height: auto; margin-bottom: 14px; }
+.tiers svg { width: 100%; height: auto; margin-bottom: 14px; }
 .tiers b { font-weight: 750; font-size: 1.05rem; }
 .tiers span { color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tiers [data-state="past"] img { filter: saturate(0.55) brightness(0.62); }
-.tiers [data-state="ahead"] img { filter: grayscale(1) brightness(0.5) contrast(1.1); }
+.tiers [data-state="past"] svg { filter: saturate(0.55) brightness(0.62); }
+.tiers [data-state="ahead"] svg { filter: grayscale(1) brightness(0.5) contrast(1.1); }
 .tiers [data-state="here"] { z-index: 1; }
-.tiers [data-state="here"] img { transform: scale(1.16); transform-origin: 50% 100%; filter: drop-shadow(0 0 46px color-mix(in srgb, var(--t) 55%, transparent)); }
+.tiers [data-state="here"] svg { transform: scale(1.16); transform-origin: 50% 100%; filter: drop-shadow(0 0 46px color-mix(in srgb, var(--t) 55%, transparent)); }
 .tiers [data-state="here"] span { color: #fff; font-weight: 700; }
 
 .seasons header { display: grid; grid-template-columns: 1fr auto; gap: 16px 40px; align-items: end; }
@@ -120,7 +120,8 @@
   .seasons ol { height: 220px; }
   .trophies li { width: 150px; }
   .studio { grid-template-columns: minmax(0, 1fr); }
-  .studio-view { height: 44dvh; z-index: 2; }
+  .studio-view { height: 32dvh; z-index: 2; }
+  .studio-desk :is(button,input,select) {scroll-margin-top:34dvh}
   .studio-desk { padding: 32px var(--gutter) 48px; }
   .fields .file { grid-column: 1 / -1; }
 }
@@ -136,3 +137,10 @@
 .account-pair a { display:flex; flex-wrap:wrap; gap:2px 12px; justify-content:space-between; text-decoration:none; padding:7px 0; border-bottom:1px solid var(--line); }
 .account-pair a b { color:var(--tint); font-size:.9rem }
 .account-pair small { color:var(--text-2) }
+
+.edition-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.edition-grid button { display:grid; gap:7px; padding:3px 3px 9px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--text); font-size:clamp(.75rem,1.08vw,.95rem); font-weight:700; }
+.edition-grid span { height:clamp(42px,5vw,76px); background:linear-gradient(140deg,#101111 42%,#ae6348 43%,#ffcb87 47%,#282627 48%) center 60% / cover; border-radius:6px; }
+.edition-grid button:hover { border-color:white; }
+.edition-grid button[aria-pressed="true"] { color:var(--night); border-color:var(--yellow); background:var(--yellow); }
+@media(max-width:530px){ .edition-grid {grid-template-columns:repeat(3,minmax(0,1fr));} }

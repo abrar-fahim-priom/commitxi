@@ -2,11 +2,11 @@ import type { Card } from "../scoring/types";
 import { STATS } from "../scoring/constants";
 import { pickFlag } from "../flagPriority";
 import { image, label, type Sources } from "./draw";
-import { FIFA_H, FIFA_TIER, fifaFace, fifaInk } from "./fifa";
-import { face, H, KINDS, kindOf, posName, type Kind } from "./faces";
+import { FIFA_H, FIFA_TIER, fifaArt, fifaFace, fifaInk } from "./fifa";
+import { editionArt, face, H, KINDS, kindOf, posName, type Kind } from "./faces";
 
 // Matchday picks the scene from the rating. The rest force one.
-export const families = ["Matchday", "Squad", "Graph", "Streak", "Branch", "Legend", "Fame", "Signature", "FIFA"];
+export const families = ["Matchday", "Squad", "Graph", "Streak", "Branch", "Legend", "Fame", "Signature", "FIFA", "BigTime", "Neon", "Vortex", "ShowTime"];
 export const SIGNATURE = 7; // embedded on people's sites, so its look does not change
 export const FIFA = 8;
 export const finishes = ["Satin", "Foil", "Chrome"];
@@ -21,6 +21,14 @@ export type Design = {
   crest?: string;
 };
 const kindFor = (card: Card, family: number) => (family ? (families[family].toLowerCase() as Kind) : kindOf(card));
+export const familyLabel = (family: number) => family > 0 && family !== SIGNATURE && family !== FIFA ? KINDS[families[family].toLowerCase() as Kind].label : families[family];
+export function familyIndex(style?: string | null) {
+  const requested = typeof style === "string" ? style.toLowerCase() : "";
+  return families.findIndex((v,i) => v.toLowerCase() === requested || familyLabel(i).toLowerCase() === requested);
+}
+export const studioFamilies = ["BigTime","Neon","Vortex","ShowTime","Fame","Legend","Branch","Streak","Graph","Squad","Matchday","Signature"].map(familyIndex);
+export const backgroundFor = (card: Card, family: number) =>
+  family === SIGNATURE ? "" : family === FIFA ? fifaArt(card) : editionArt(kindFor(card, family));
 export const colorFor = (card: Card, family: number) =>
   family === SIGNATURE ? "#dc9567" : family === FIFA ? fifaInk(card) : (card.founder?.accent ?? KINDS[kindFor(card, family)].accent);
 /** Export size in pixels. */
@@ -28,7 +36,7 @@ export const sizeOf = (d: Design) => ({ width: 810, height: d.family === SIGNATU
 
 /** Read a design from a link. Unspecified or retired styles use FIFA. */
 export function design(card: Card, q = new URLSearchParams()): Design {
-  const found = families.findIndex((v) => v.toLowerCase() === q.get("style")?.toLowerCase());
+  const found = familyIndex(q.get("style"));
   const family = found < 0 ? FIFA : found;
   const color = q.get("color") || "";
   return {
@@ -42,7 +50,7 @@ export function design(card: Card, q = new URLSearchParams()): Design {
 }
 export function query(d: Design) {
   return new URLSearchParams({
-    style: families[d.family],
+    style: familyLabel(d.family),
     color: d.color.slice(1),
     number: d.number,
     country: d.country || "none",
@@ -64,7 +72,7 @@ export function artwork(c: Card, d: Design, portrait: string, flag: string, back
   }
   const kind = kindFor(c, d.family);
   if (!back) return svg(face(c, { kind, accent: d.color, number: d.number, full: true, src }, "m") + (d.crest ? image(d.crest, 436, 34, 72, 72) : "") + shine, H);
-  return svg(`<rect width="540" height="${H}" rx="7" fill="#101418"/>${reverse(c, d, "#ffffff", d.color, KINDS[kind].label)}${shine}<rect x="5" y="5" width="530" height="${H - 10}" fill="none" stroke="${d.color}" stroke-width="10"/>`, H);
+  return svg(`${image(art,0,0,540,H,"none")}<rect x="8" y="8" width="524" height="744" rx="16" fill="#070c19" opacity=".79"/>${reverse(c, d, "#ffffff", d.color, KINDS[kind].label)}${shine}`, H);
 }
 
 /** Is this ink pale enough to need a dark panel behind it? */
@@ -78,7 +86,7 @@ function reverse(c: Card, d: Design, ink: string, accent: string, tier: string) 
     [c.rating?.path || c.archetype, c.topLanguage || "OPEN SOURCE", tier + " / " + c.overall, ...c.report.metrics.slice(0, 3).map((m) => m.label + "   " + m.value)]
       .map((v, i) => label(v, 270, 375 + i * 54, 42, ink, 405))
       .join("") +
-    label(families[d.family], 270, 716, 28, ink, 185)
+    label(familyLabel(d.family), 270, 716, 28, ink, 185)
   );
 }
 

@@ -11,7 +11,7 @@ import { inRoster } from "@/lib/game/clubs";
 import { useCardStyle } from "@/lib/game/store";
 import type { Player } from "@/lib/game/types";
 import { foilFor, type CardArt } from "@/lib/three/card";
-import { posName } from "@/lib/xi/faces";
+import { KINDS, posName, type Kind } from "@/lib/xi/faces";
 import type { StatKey } from "@/lib/scoring/types";
 import AttractMatch from "./AttractMatch";
 import CardSwitch from "./CardSwitch";
@@ -40,9 +40,11 @@ export default function Home({ style }: { style: string | null }) {
 
   useEffect(() => {
     let on = true;
-    playerArt(who, cards).then((a) => on && setArt({ art: a, tone: toneOf(who), foil: foilFor(who.ovr) }));
+    const key = style?.toLowerCase() as Kind | undefined;
+    const edition = !override && key && Object.hasOwn(KINDS,key) ? key : undefined;
+    playerArt(who, cards, edition).then((a) => on && setArt({ art: a, tone: edition ? KINDS[edition].accent : toneOf(who), foil: foilFor(who.ovr) }));
     return () => { on = false; };
-  }, [who, cards]);
+  }, [who, cards, style, override]);
 
   // Deal through the well-known faces once, until the visitor does something.
   useEffect(() => {

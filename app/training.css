@@ -419,7 +419,7 @@
     ellipse,
     color-mix(in srgb, var(--tone) 20%, transparent),
     transparent 70%
-  );
+  ) var(--night-2);
   border: 0;
   width: 100%;
   min-width: 0;
@@ -599,7 +599,7 @@
 }
 @media (max-width: 860px) {
   .studio-view img {
-    max-height: 40dvh;
+    max-height: 28dvh;
   }
   .digits {
     grid-template-columns: 1fr 1fr;

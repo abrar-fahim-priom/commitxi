@@ -13,9 +13,8 @@ import { toPlayer } from "@/lib/game/types";
 import { languageLogoUrl } from "@/lib/github/languages";
 import type { Card } from "@/lib/scoring/types";
 import { foilFor, type CardArt } from "@/lib/three/card";
-import { artwork, colorFor, design, families, FIFA, query, sizeOf, type Design } from "@/lib/xi/card";
+import { artwork, backgroundFor, colorFor, design, familyLabel, FIFA, query, sizeOf, type Design } from "@/lib/xi/card";
 import { posName } from "@/lib/xi/faces";
-import { fifaArt } from "@/lib/xi/fifa";
 import type { Place } from "./CardScene";
 import { FormGuide } from "./scout/SkillPlot";
 import Training from "./scout/Training";
@@ -81,7 +80,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   useMotion(root);
 
   // Every picture on the card has to be inlined before it can become a texture.
-  const slug = c.languageLogo?.slug, shield = d.family === FIFA ? fifaArt(c) : "";
+  const slug = c.languageLogo?.slug, shield = backgroundFor(c, d.family);
   const key = [slug, d.country, shield].join("|");
   useEffect(() => {
     let on = true;
@@ -115,7 +114,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
   const scene = { ...(shown ?? { art: null, tone, foil }), words: (c.name.trim() || c.login).toUpperCase(), turned: back, onTurn: setBack };
 
   const download = async () => {
-    if (!got) return;
+    if (!got || got.key !== key) return;
     setBusy(true);
     setNote("");
     try {
@@ -125,7 +124,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
       const k = document.createElement("canvas");
       Object.assign(k, sizeOf(d));
       k.getContext("2d")!.drawImage(img, 0, 0);
-      saveAs(k.toDataURL(), `${c.login}-${families[d.family]}.png`);
+      saveAs(k.toDataURL(), `${c.login}-${familyLabel(d.family)}.png`);
     } catch {
       setNote("The download failed. Try again, or take a screenshot.");
     }
@@ -141,9 +140,9 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
     <div className="tools">
       <button className="tool" onClick={() => setBack(!back)}>Flip</button>
       <button className="tool" onClick={() => share(false)}>Copy link</button>
-      <button className="tool" onClick={download} disabled={busy || !got}>{busy ? "Rendering…" : "Download"}</button>
+      <button className="tool" onClick={download} disabled={busy || got?.key !== key}>{busy ? "Rendering…" : "Download"}</button>
       <button className="tool" onClick={() => share(true)}>README embed</button>
-      <button className="tool" disabled={!got||busy} onClick={async()=>{
+      <button className="tool" disabled={got?.key !== key || busy} onClick={async()=>{
         if(!got)return;
         setBusy(true);setNote("Rendering a five-second clip…");
         try{const {highlight}=await import("@/lib/game/highlight");setNote(await highlight(c,draw(got,false),tone))}catch{setNote("Highlight unavailable. Try the PNG download.")}finally{setBusy(false)}

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { COUNTRIES } from "@/lib/countries";
 import { readImage } from "@/lib/game/cardArt";
 import type { Card } from "@/lib/scoring/types";
-import { families, FIFA, finishes, SIGNATURE, type Design } from "@/lib/xi/card";
+import { backgroundFor, studioFamilies, familyLabel, FIFA, finishes, type Design } from "@/lib/xi/card";
 
 import CardSwitch from "../CardSwitch";
 import type { CardSceneProps } from "../CardScene";
@@ -37,8 +37,13 @@ export default function Studio({ card: c, d, scene, change, wear, onBack, tools 
         {!fifa && (
           <div role="group" aria-label="Card design">
             <h3>Design</h3>
-            <div className="chips">
-              {families.slice(0, SIGNATURE + 1).map((f, i) => <button key={f} className="chip" aria-pressed={d.family === i} onClick={() => wear(i)}>{f}</button>)}
+            <div className="edition-grid">
+              {studioFamilies.map(i => (
+                <button key={i} type="button" aria-pressed={d.family === i} onClick={() => wear(i)}>
+                  <span aria-hidden="true" style={{backgroundImage:backgroundFor(c,i) ? `url("${backgroundFor(c,i)}")` : undefined}} />
+                  {familyLabel(i)}
+                </button>
+              ))}
             </div>
           </div>
         )}

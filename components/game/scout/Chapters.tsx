@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import TrophySprite, { AWARD_SPRITES } from "@/components/TrophySprite";
 import { AWARD_META, groupAwards } from "@/lib/awards";
 import type { Card, YearBreakdown } from "@/lib/scoring/types";
-import { artwork, colorFor, families, type Design } from "@/lib/xi/card";
-import { KINDS, kindOf, type Kind } from "@/lib/xi/faces";
-import { svgUrl } from "@/lib/game/cardArt";
+import { type Design } from "@/lib/xi/card";
+import { face, KINDS, kindOf, type Kind } from "@/lib/xi/faces";
 
 const n = (v: number) => v.toLocaleString("en");
 const many = (v: number, one: string, more = one + "s") => (v ? `${n(v)} ${v === 1 ? one : more}` : `no ${more}`);
@@ -54,14 +53,13 @@ export function Rarity({ card: c, look, photo, logo, flag }: { card: Card; look:
   const need = next && (kind === "streak" ? Math.max(85, next[1]) : next[1]);
   const gap = need ? need - c.overall : 0;
   const art = (k: Kind) => {
-    const family = families.findIndex((f) => f.toLowerCase() === k);
-    return svgUrl(artwork(c, { ...look, family, color: colorFor(c, family), finish: "Satin", crest: undefined }, photo, flag, false, logo));
+    return face(c, { kind:k, accent: KINDS[k].accent, number:look.number, full:true, src:{ photo:look.photo || photo, flag, logo } }, "tier-"+k);
   };
   return (
     <section className="chapter rarity" data-chapter aria-labelledby="ch-rare">
       <header>
         <h2 id="ch-rare" data-rise>
-          {founder ? "A founder’s card. There is no higher tier." : next ? <>{KINDS[kind].label}. <em>{gap} more {gap === 1 ? "point" : "points"} to {KINDS[next[0]].label}.</em></> : "Hall of fame. There is no higher tier."}
+          {founder ? "A founder’s card. There is no higher tier." : next ? <>{KINDS[kind].label}. <em>{gap} more {gap === 1 ? "point" : "points"} to {KINDS[next[0]].label}.</em></> : "Epic. There is no higher tier."}
         </h2>
         <p data-rise>The rating decides how a card looks. This is {firstName(c)}&rsquo;s card at every tier{kind === "streak" ? ", and the current one is a streak card because their recent activity is well above their usual pace" : ""}.</p>
       </header>
@@ -70,7 +68,7 @@ export function Rarity({ card: c, look, photo, logo, flag }: { card: Card; look:
           const mine = i === here, show = mine ? kind : k;
           return (
             <li key={k} data-state={mine ? "here" : i < here ? "past" : "ahead"} style={{ "--t": KINDS[show].accent } as React.CSSProperties} data-rise>
-              <img src={art(show)} alt="" width={270} height={380} />
+              <svg viewBox="0 0 540 760" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art(show) }} />
               <b>{KINDS[show].label}</b>
               <span>{mine ? `${c.overall} now` : i ? `${t} and up` : "Below 75"}</span>
             </li>

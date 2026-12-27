@@ -2,8 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { languageLogoUrl } from "../github/languages";
-import { artwork, FIFA, SIGNATURE, type Design } from "./card";
-import { fifaArt } from "./fifa";
+import { artwork, backgroundFor, FIFA, SIGNATURE, type Design } from "./card";
 import type { Card } from "../scoring/types";
 export async function render(c: Card, d: Design, back = false) {
   let avatar = "";
@@ -45,10 +44,11 @@ export async function render(c: Card, d: Design, back = false) {
           .then(async (r) => (r.ok ? "data:image/png;base64," + (await sharp(Buffer.from(await r.arrayBuffer()), { density: 200 }).resize(96, 96, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } }).png().toBuffer()).toString("base64") : ""))
           .catch(() => "")
       : "";
+  const plate = backgroundFor(c,d.family);
   const art =
     d.family === FIFA
-      ? "data:image/png;base64," + (await sharp(process.cwd() + "/public" + fifaArt(c)).png().toBuffer()).toString("base64")
-      : "";
+      ? "data:image/png;base64," + (await sharp(process.cwd() + "/public" + plate).png().toBuffer()).toString("base64")
+      : plate ? "data:image/jpeg;base64," + (await readFile(process.cwd() + "/public" + plate)).toString("base64") : "";
   return sharp(Buffer.from(artwork(c, d, avatar, flag, back, logo, art)))
     .png()
     .toBuffer();
