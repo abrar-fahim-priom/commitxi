@@ -3,7 +3,7 @@ import { STATS } from "../scoring/constants";
 import { pickFlag } from "../flagPriority";
 import { image, label, type Sources } from "./draw";
 import { FIFA_H, FIFA_TIER, fifaFace, fifaInk } from "./fifa";
-import { face, H, KINDS, kindOf, type Kind } from "./faces";
+import { face, H, KINDS, kindOf, posName, type Kind } from "./faces";
 
 // Matchday picks the scene from the rating. The rest force one.
 export const families = ["Matchday", "Squad", "Graph", "Streak", "Branch", "Legend", "Fame", "Signature", "FIFA"];
@@ -94,7 +94,7 @@ function signature(c: Card, d: Design, src: Sources, back: boolean) {
  <rect y="320" width="540" height="180" fill="url(#fade)"/></g>
  <g transform="translate(0 108)">
  <path d="M33 -18H151V185L92 208L33 185Z" fill="${dark}" stroke="${a}" stroke-width="3"/>
- ${label(c.overall, 92, 75, 115, a, 99)}${label(c.position, 92, 130, 55, ink, 94)}
+ ${label(c.overall, 92, 75, 115, a, 99)}${label(posName(c.position), 92, 130, 55, ink, 94)}
  ${src.flag ? image(src.flag, 65, 148, 54, 33) : label(d.country || "XI", 92, 176, 34, ink, 90)}</g>
  ${d.crest ? image(d.crest, 54, 339, 72, 72) : label("#" + d.number, 90, 392, 43, a, 78)}
  ${label(name, 270, 545, 76, ink, 456)}${label(c.combined ? "Personal + work" : "@" + c.login, 270, 581, 30, a, 423, 9)}
