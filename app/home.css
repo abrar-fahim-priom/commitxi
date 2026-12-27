@@ -27,15 +27,15 @@
 
 /* 1v1: each corner lit in its own colour */
 .duel-home { position: relative; padding: clamp(64px, 9vw, 130px) 20px; overflow: hidden; scroll-margin-top: 0; }
-.duel-home form { width: min(1240px, 100%); margin-inline: auto; display: grid; grid-template-columns: 1fr minmax(320px, 430px) 1fr; gap: clamp(20px, 4vw, 64px); align-items: center; }
-.corner { position: relative; display: grid; justify-items: center; gap: 26px; }
+.duel-home .duel-pair { width: min(1240px, 100%); margin-inline: auto; display: grid; grid-template-columns: 1fr minmax(320px, 430px) 1fr; gap: clamp(20px, 4vw, 64px); align-items: center; }
+.corner { min-width: 0; grid-template-columns:minmax(0,1fr); position: relative; display: grid; justify-items: center; gap: 26px; }
 .corner::before { content: ""; position: absolute; z-index: -1; inset: -40% -45%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 42%, transparent), transparent); transition: background 0.4s; }
 .corner-card { width: min(290px, 100%); aspect-ratio: 540 / 760; display: grid; place-items: center; transform: rotate(-7deg); animation: corner-in 0.6s var(--ease) both; }
 .corner:last-child .corner-card { transform: rotate(7deg); animation-name: corner-in-r; }
 .corner-card > span { display: grid; place-items: center; width: 100%; height: 100%; border: 2px dashed #56639f; border-radius: 6px; font-size: 5rem; font-weight: 900; color: #56639f; }
 @keyframes corner-in { from { opacity: 0; transform: translateX(-90px) rotate(-24deg); } }
 @keyframes corner-in-r { from { opacity: 0; transform: translateX(90px) rotate(24deg); } }
-.corner input { max-width: 270px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.corner .player-search { width:min(100%,310px); }
 .duel-mid { display: grid; justify-items: center; gap: 22px; text-align: center; }
 .duel-mid h2, .eleven h2, .live h2 { font-size: clamp(2.2rem, 4.6vw, 4rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.045em; }
 .duel-mid p, .eleven header > p, .live p { color: var(--text-2); font-size: 1.08rem; max-width: 40ch; }
@@ -74,7 +74,7 @@
   .hero-ask { width: min(42vw, 420px); }
   .hero-who { display: none; }
   .hero::before { background: linear-gradient(90deg, rgba(7, 10, 24, 0.93) 10%, rgba(7, 10, 24, 0.7) 40%, transparent 56%); }
-  .duel-home form { grid-template-columns: 1fr 1fr; }
+  .duel-home .duel-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .duel-mid { grid-column: 1 / -1; order: 1; }
   .eleven { grid-template-columns: minmax(0, 1fr); }
 }
@@ -89,8 +89,8 @@
   .hero-foot button img { width: 40px; height: 40px; }
   .hero-foot ul { gap: 7px; }
   .corner { gap: 16px; }
-  .corner input { padding: 0 6px; font-size: 1rem; }
-  .duel-home form { gap: 34px 14px; }
+  .corner-card { width:92%;min-width:0; }
+  .duel-home .duel-pair { gap: 34px 14px; }
   .ground { aspect-ratio: 10 / 12.4; margin: 20px -12px 0; }
   .eleven-card { width: calc(19cqw * var(--k)); margin-left: calc(-9.5cqw * var(--k)); }
   .live::after { background: linear-gradient(var(--night), transparent 20%), linear-gradient(transparent 20%, rgba(7, 10, 24, 0.92) 72%); }

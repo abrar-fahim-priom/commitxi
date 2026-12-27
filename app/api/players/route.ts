@@ -36,30 +36,54 @@ export async function GET(req: Request) {
     return failure(400, "Type at least two characters of a GitHub username.");
   if (isFounder(query)) return success([combined]);
 
+  const term = query + " in:login type:user";
   const params = new URLSearchParams({
-    q: query + " in:login type:user",
+    q: term,
     per_page: "8",
   });
   const token = pickToken(query)?.token;
   try {
-    const res = await fetch("https://api.github.com/search/users?" + params, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        ...(token ? { Authorization: "Bearer " + token } : null),
+    // GitHub's REST user search omits display names. Request them with the
+    // avatars in a single query, retaining public REST search for local demos.
+    const res = await fetch(
+      token
+        ? "https://api.github.com/graphql"
+        : "https://api.github.com/search/users?" + params,
+      {
+        ...(token
+          ? {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + token,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                query: `query PlayerSearch($term: String!) {
+            search(query: $term, type: USER, first: 8) {
+              nodes { type: __typename ... on User { login name avatar_url: avatarUrl(size: 96) } }
+            }
+          }`,
+                variables: { term },
+              }),
+            }
+          : { headers: { Accept: "application/vnd.github+json" } }),
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(5000),
       },
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(5000),
-    });
+    );
     if (res.status === 403 || res.status === 429)
       return failure(
         429,
         "GitHub search is busy. Enter the full username or try again later.",
       );
     if (!res.ok) throw new Error(String(res.status));
-    const { items }: { items: User[] } = await res.json();
+    const body = await res.json();
+    if (body.errors?.some((e: { type: string }) => e.type === "RATE_LIMITED"))
+      return failure(429, "GitHub search is busy. Try a full username.");
+    const items: (User | null)[] = token ? body.data.search.nodes : body.items;
     const players = new Map<string, Suggestion>();
     for (const user of items) {
-      if (user.type !== "User" || !user.login || !user.avatar_url) continue;
+      if (user?.type !== "User" || !user.login || !user.avatar_url) continue;
       const id = canonicalLogin(user.login);
       if (players.has(id)) continue;
       players.set(

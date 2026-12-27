@@ -63,7 +63,7 @@ body:has(.duel) [aria-label="Take the ball for a dribble"] { display: none; }
 .duel-result h2 span { display: block; font-size: min(5.6rem, calc(52vw / (var(--n) * 0.86))); color: color-mix(in srgb, var(--win, #fff) 40%, #fff); white-space: nowrap; }
 .duel-result p { color: #d5dcf8; max-width: 54ch; text-shadow: 0 1px 8px #000; }
 .duel-result p:empty { display: none; }
-.duel-result .inline { max-width: 440px; }
+.duel-result .player-search { max-width: 440px; }
 .duel-result > .btn { justify-self: start; }
 
 /* no motion, or no WebGL */

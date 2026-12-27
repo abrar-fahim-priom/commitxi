@@ -1,4 +1,5 @@
 "use client";
+import PlayerSearch from "./PlayerSearch";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -35,8 +36,6 @@ export default function Home({ style }: { style: string | null }) {
   const [who, setWho] = useState<Player>(FACES[0]);
   const [mine, setMine] = useState(false);
   const [art, setArt] = useState<{ art: CardArt; tone: string; foil: number } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const touched = useRef(false);
 
   useEffect(() => {
@@ -85,27 +84,10 @@ export default function Home({ style }: { style: string | null }) {
         <div className="hero-ask">
           <h1>{mine ? `Meet ${who.login}.` : "Your GitHub is a footballer."}</h1>
           <p>{mine ? "That is the card your work earned. Open it to see where every number comes from." : "Type a username. Real stats become a rated player card, and the card can play."}</p>
-          <form
-            className="inline"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              touched.current = true;
-              setBusy(true);
-              setError("");
-              try {
-                setWho(await scoutPlayer(String(new FormData(e.currentTarget).get("user"))));
-                setMine(true);
-              } catch (x) {
-                setError((x as Error).message);
-              }
-              setBusy(false);
-            }}
-          >
-            <input name="user" aria-label="GitHub username" placeholder="GitHub username" required onFocus={() => { touched.current = true; }} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-            <button className={mine ? "btn alt" : "btn"} disabled={busy}>{busy ? "Scouting…" : "Find player"}</button>
-          </form>
+          <PlayerSearch label="GitHub username" action="Find player" alternate={mine}
+            onFocus={()=>{touched.current=true}}
+            onPick={player=>{setWho(player);setMine(true)}} />
           {!mine && <div className="small-open">{openCard}<small>@{who.login}</small></div>}
-          {error && <p role="alert" className="error">{error}</p>}
           {mine && (
             <div className="row">
               <Link className="btn" prefetch={false} href={link}>Open full card <ArrowUpRight size={20} aria-hidden="true" /></Link>

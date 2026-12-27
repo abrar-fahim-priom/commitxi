@@ -1,5 +1,6 @@
 "use client";
-import { canonicalLogin } from "@/lib/identity";
+import PlayerSearch from "./PlayerSearch";
+import { same } from "@/lib/game/squad";
 import {playerPath} from "@/lib/share-preview";
 import { SITE } from "@/config/site";
 import dynamic from "next/dynamic";
@@ -168,21 +169,9 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
           <div className="own-do hero-in">
             <a className="btn big" href="#skills">Explore stats ↓</a>
             <button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
-            <form
-              className="inline"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const u = canonicalLogin(String(new FormData(e.currentTarget).get("rival")));
-                if (u === canonicalLogin(c.login)) {
-                  setNote("Same player. Choose a different opponent.");
-                  return;
-                }
-                if (u) router.push(`/${c.login}/vs/${u}`);
-              }}
-            >
-              <input name="rival" placeholder="A rival's username" aria-label="Rival's GitHub username" required pattern="@?[A-Za-z0-9](?:[A-Za-z0-9]|-){0,38}" title="A GitHub username" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-              <button className="btn alt">Play 1v1</button>
-            </form>
+            <PlayerSearch label="Rival's GitHub username" action="Play 1v1" alternate
+              blocked={login=>same(login,c.login)?"Same player":undefined}
+              onPick={player=>router.push(`/${c.login}/vs/${player.login}`)} />
             {c.combined && <div className="account-pair">
               <small>Lifetime contributions</small>
               {c.combined.map(p => <a key={p.login} href={"https://github.com/"+p.login} target="_blank" rel="noopener noreferrer">@{p.login} <b>{p.contributions.toLocaleString("en")} ↗</b></a>)}

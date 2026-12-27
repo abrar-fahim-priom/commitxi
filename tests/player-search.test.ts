@@ -81,3 +81,12 @@ it("ranks exact and prefix matches first, keeps pictured roster details and limi
     results.filter((p) => p.login.toLowerCase() === "torvalds"),
   ).toHaveLength(1);
 });
+
+it("ranks pictured matches ahead of unverified fragments", () => {
+  expect(playerSuggestions("abrarfah")[0].login).toBe(PERSONAL);
+  expect(playerSuggestions("torva")[0].login).toBe("torvalds");
+  expect(playerSuggestions("octoca", [remote("octocat")])[0]).toMatchObject({
+    login: "octocat",
+    avatar: expect.any(String),
+  });
+});

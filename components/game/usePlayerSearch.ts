@@ -37,7 +37,7 @@ export function playerSuggestions(
 
   const exact = canonicalLogin(q);
   const matches = new Map<string, PlayerSuggestion>();
-  // Even when GitHub search is unavailable, Enter can scout a complete handle.
+  // Keep a direct lookup as a fallback when GitHub search is unavailable.
   if (valid(q)) matches.set(exact, { login: exact, name: null, avatar: "" });
   for (const [login, player] of local) {
     if (
@@ -54,11 +54,13 @@ export function playerSuggestions(
     if (!matches.get(key)?.avatar) matches.set(key, local.get(key) ?? player);
   }
   const rank = (key: string) =>
-    key === exact
-      ? 0
-      : key.startsWith(q) || (key === PERSONAL && WORK.startsWith(q))
-        ? 1
-        : 2;
+    !matches.get(key)?.avatar
+      ? 3
+      : key === exact
+        ? 0
+        : key.startsWith(q) || (key === PERSONAL && WORK.startsWith(q))
+          ? 1
+          : 2;
   return [...matches]
     .sort(([a], [b]) => rank(a) - rank(b))
     .slice(0, 6)

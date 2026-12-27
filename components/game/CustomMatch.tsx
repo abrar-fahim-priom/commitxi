@@ -8,7 +8,6 @@ import {
   Pencil,
   Plus,
   Search,
-  UserRound,
   X,
 } from "lucide-react";
 import { scoutPlayer } from "@/lib/game/api";
@@ -24,6 +23,7 @@ import type { Player, Team } from "@/lib/game/types";
 import { canonicalLogin, isFounder } from "@/lib/identity";
 import { type PlayerSuggestion, usePlayerSearch } from "./usePlayerSearch";
 import Shirt from "./Shirt";
+import { Identity } from "./PlayerIdentity";
 import "./draft.css";
 
 type Side = "Home" | "Away";
@@ -42,38 +42,6 @@ const suggestions = [
 ]
   .map(inRoster)
   .filter((p) => p !== null);
-
-function Face({ profile: p }: { profile: PlayerSuggestion }) {
-  const [failed, setFailed] = useState("");
-  return (
-    <span className="pick-face">
-      {p.avatar && failed !== p.avatar ? (
-        <img
-          src={p.avatar}
-          alt=""
-          width={44}
-          height={44}
-          onError={() => setFailed(p.avatar)}
-        />
-      ) : (
-        <UserRound size={22} />
-      )}
-    </span>
-  );
-}
-function Identity({ profile: p }: { profile: PlayerSuggestion }) {
-  return (
-    <>
-      <Face profile={p} />
-      <span className="pick-name">
-        <b>{p.name || "@" + p.login}</b>
-        <small>
-          {p.name ? "@" + p.login : p.avatar ? "GitHub" : "Exact username"}
-        </small>
-      </span>
-    </>
-  );
-}
 
 function TeamBoard({
   side,

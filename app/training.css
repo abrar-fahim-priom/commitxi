@@ -339,7 +339,7 @@
 .compare p {
   margin: 16px 0 24px;
 }
-.compare .inline {
+.compare .player-search {
   max-width: 540px;
 }
 .compare input {
@@ -434,7 +434,7 @@
   .field-top b {
     font-size: 0.82rem;
   }
-  .compare .inline {
+  .compare .player-search {
     flex-wrap: wrap;
   }
   .compare input {

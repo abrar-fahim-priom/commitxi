@@ -1,5 +1,6 @@
 "use client";
-import { canonicalLogin } from "@/lib/identity";
+import PlayerSearch from "./PlayerSearch";
+import { same } from "@/lib/game/squad";
 import { SITE } from "@/config/site";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -92,21 +93,9 @@ export default function Versus({ duel: d }: { duel: Duel }) {
               }}>Copy link</button>
               <Link className="btn alt" href={`/${b.name}/vs/${a.name}`}>Swap sides</Link>
             </div>
-            <form
-              className="inline"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const u = canonicalLogin(String(new FormData(e.currentTarget).get("rival")));
-                if (u === canonicalLogin(a.name)) {
-                  setNote("Same player. Choose a different opponent.");
-                  return;
-                }
-                if (u) router.push(`/${a.name}/vs/${u}`);
-              }}
-            >
-              <input name="rival" placeholder={`New rival for ${a.name}`} aria-label="New rival's GitHub username" required pattern="@?[A-Za-z0-9](?:[A-Za-z0-9]|-){0,38}" title="A GitHub username" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-              <button className="btn alt">Challenge</button>
-            </form>
+            <PlayerSearch label="New rival's GitHub username" action="Challenge" alternate
+              blocked={login=>same(login,a.name)?"Same player":undefined}
+              onPick={player=>router.push(`/${a.name}/vs/${player.login}`)} />
             <div className="duel-again"><button className="link" onClick={() => { setOver(null); setSeed(null); setLeft(null); }}>Back to the face-off and card styles</button></div>
             <p role="status">{note}</p>
           </div>

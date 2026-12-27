@@ -1,10 +1,11 @@
 "use client";
+import PlayerSearch from "../PlayerSearch";
 import { useEffect, useState } from "react";
 import type { Card } from "@/lib/scoring/types";
 import MatchCard from "../MatchCard";
 import { toPlayer } from "@/lib/game/types";
 import type { Player } from "@/lib/game/types";
-import { scoutPlayer } from "@/lib/game/api";
+import { same } from "@/lib/game/squad";
 import { STATS, STAT_LABELS } from "@/lib/scoring/constants";
 import { strongest } from "@/lib/game/training";
 import { cheer, startSound, stopSound, setMuted } from "@/lib/game/sound";
@@ -124,9 +125,7 @@ export function Reveal({
   );
 }
 export function Compare({ card: c }: { card: Card }) {
-  const [other, set] = useState<Player | null>(null),
-    [note, tell] = useState(""),
-    [busy, wait] = useState(false);
+  const [other, set] = useState<Player | null>(null);
   const a = strongest(c);
   return (
     <section className="chapter compare" id="compare">
@@ -147,36 +146,8 @@ export function Compare({ card: c }: { card: Card }) {
         }{" "}
         {c.rating && "Form · " + c.rating.form}
       </p>
-      <form
-        className="inline"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const name = String(new FormData(e.currentTarget).get("opponent"));
-          wait(true);
-          tell("");
-          try {
-            const p = await scoutPlayer(name);
-            if (p.login.toLowerCase() === c.login.toLowerCase())
-              throw Error("Pick a different player.");
-            set(p);
-          } catch (e) {
-            tell((e as Error).message);
-          } finally {
-            wait(false);
-          }
-        }}
-      >
-        <input
-          name="opponent"
-          placeholder="Another GitHub username"
-          aria-label="Compare with GitHub username"
-          required
-        />
-        <button className="btn" disabled={busy}>
-          {busy ? "Scouting…" : "Compare"}
-        </button>
-      </form>
-      {note && <p role="alert">{note}</p>}
+      <PlayerSearch label="Compare with GitHub username" action="Compare" onPick={set}
+        blocked={login=>same(login,c.login)?"Same player":undefined}/>
       {other && (
         <div key={other.login} className="versus-bars">
           <div className="compare-cards">

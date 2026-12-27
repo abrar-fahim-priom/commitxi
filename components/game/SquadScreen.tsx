@@ -1,11 +1,12 @@
 "use client";
+import PlayerSearch from "./PlayerSearch";
 import { SITE } from "@/config/site";
 import gsap from "gsap";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { callUp, scoutMany, scoutPlayer } from "@/lib/game/api";
-import { canonicalLogin, isFounder, WORK } from "@/lib/identity";
+import { Identity } from "./PlayerIdentity";
 import { draftOptions, ROSTER } from "@/lib/game/clubs";
 import { copyText } from "@/lib/game/copy";
 import {
@@ -191,6 +192,13 @@ function Squad({ s, captain, from }: { s: Save; captain: string | null; from: st
           <div><dt>Players</dt><dd>{count}/{size}</dd></div>
         </dl>
 
+        <PlayerSearch label="Search GitHub players" action="Sign" disabled={busy} onBusy={setBusy}
+          blocked={login=>s.players.some(p=>p && same(p.login,login))?"In team":s.bench.some(p=>same(p.login,login))?"On bench":undefined}
+          onPick={p=>{
+            const result=sign(p);
+            setError("");
+            setStatus(result==="already" ? p.name+" is already in your squad." : p.name+" · @"+p.login+" joined "+(result==="bench"?"the bench.":"your lineup."));
+          }}/>
         <div className="actions">
           {team && <Link className="btn big" href="/match">Play a match</Link>}
           {missing > 0 && (
@@ -209,24 +217,14 @@ function Squad({ s, captain, from }: { s: Save; captain: string | null; from: st
         <p role="status" className="status">{status}</p>
         {error && <p role="alert" className="error">{error}</p>}
 
-        <form
-          className="callup"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const v = String(new FormData(e.currentTarget).get("from")).trim();
-            if (v) void summon(v);
-          }}
-        >
-          <label htmlFor="from">Call up everyone behind a repo</label>
-          <div className="inline">
-            <input id="from" name="from" placeholder="owner/repo, or @user" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-            <button className="btn alt" disabled={busy}>Call up</button>
-          </div>
+        <section className="callup">
+          <h3>Call up a group</h3>
+          <PlayerSearch label="Repository or GitHub account" action="Call up" alternate disabled={busy} onCallUp={summon}/>
           <div className="chips">
             {REPOS.map((r) => <button type="button" className="chip" key={r} disabled={busy} onClick={() => void summon(r)}>{r.split("/")[1]}</button>)}
           </div>
           <p className="hint">This replaces the team on the pitch. @user brings in the people they follow.</p>
-        </form>
+        </section>
 
         <section className="setup">
           <fieldset className="sizes">
@@ -266,8 +264,7 @@ function Squad({ s, captain, from }: { s: Save; captain: string | null; from: st
             <ul>
               {s.bench.map((p) => (
                 <li key={p.login}>
-                  <img src={p.avatar} alt="" width={32} height={32} />
-                  <b>{p.login}</b>
+                  <Identity profile={p}/>
                   <span>{posName(p.pos, style)} {p.ovr}</span>
                   <button onClick={() => save({ bench: s.bench.filter((b) => b !== p) })} aria-label={`Release ${p.login}`}>Release</button>
                 </li>
@@ -376,6 +373,7 @@ function Draft({ s, draft, onPick, onClose }: { s: Save; draft: { index: number;
   const ref = useDialog();
   const table = useRef<HTMLDivElement>(null);
   const [taken, setTaken] = useState<string | null>(null);
+  const [searching,setSearching]=useState(false);
   const size = s.players.length;
   const role = shape(size, s.formation)[draft.index].role;
   const picked = s.players.filter(Boolean).length;
@@ -404,7 +402,7 @@ function Draft({ s, draft, onPick, onClose }: { s: Save; draft: { index: number;
   }, [options]);
 
   const choose = (p: Player, i: number) => {
-    if (taken) return;
+    if (taken || searching) return;
     const el = table.current;
     if (!el || calm()) return onPick(p);
     setTaken(p.login);
@@ -421,7 +419,10 @@ function Draft({ s, draft, onPick, onClose }: { s: Save; draft: { index: number;
         <button className="x" onClick={() => ref.current?.close()}>{picked >= MIN_TEAM ? `Stop here, play with ${picked}` : "Stop here"}</button>
         <div className="progress" role="img" aria-label={`${picked} of ${size} picked`}>{Array.from({ length: size }, (_, i) => <i key={i} data-on={i < picked || undefined} />)}</div>
       </header>
-      <div className="offers" key={draft.index} ref={table}>
+      <PlayerSearch label="Search GitHub for a draft pick" action="Draft" disabled={!!taken}
+        blocked={login=>s.players.some(p=>p && same(p.login,login))?"In team":undefined}
+        onBusy={setSearching} onPick={onPick}/>
+      <div className="offers" key={draft.index} ref={table} inert={searching}>
         {options.map((p, i) => {
           const link = mates.map((m) => ({ m, b: bond(m, p) })).filter((x) => x.b.points).sort((a, b) => b.b.points - a.b.points)[0];
           return <PlayerTile key={p.login} player={p} chosen={taken === p.login} note={link ? `Links with ${link.m!.login}` : undefined} onPick={() => choose(p, i)} />;
@@ -438,12 +439,11 @@ function Picker({ s, index, onClose, onMove }: { s: Save; index: number; onClose
   const role = slots[index].role;
   const current = s.players[index];
   const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [busy,setBusy]=useState(false);
   const inTeam = (p: Player) => s.players.some((x) => x && same(x.login, p.login));
-  const text = canonicalLogin(q);
+  const text = q.trim().toLowerCase();
   const list = ROSTER.filter((p) => !inTeam(p) && !s.bench.some((b) => same(b.login, p.login)))
-    .filter((p) => !text || p.login.toLowerCase().includes(text) || (isFounder(p.login) && WORK.includes(text)) || p.name.toLowerCase().includes(text) || p.lang?.toLowerCase() === text)
+    .filter((p) => !text || p.lang?.toLowerCase() === text)
     .sort((a, b) => ratingAt(b, role) - ratingAt(a, role))
     .slice(0, 40);
   const choose = (p: Player) => {
@@ -452,9 +452,9 @@ function Picker({ s, index, onClose, onMove }: { s: Save; index: number; onClose
   };
   const row = (p: Player) => (
     <li key={p.login}>
-      <button onClick={() => choose(p)}>
-        <img src={p.avatar} alt="" width={38} height={38} loading="lazy" />
-        <span><b>{p.login}</b><small>{posName(p.pos, style)}{p.lang ? `, ${p.lang}` : ""}</small></span>
+      <button onClick={() => choose(p)} disabled={busy}>
+        <Identity profile={p}/>
+        <span className="position-detail">{posName(p.pos,style)}{p.lang ? " · "+p.lang:""}</span>
         <em data-fit={fit(p.pos, role) < 0.85 ? "bad" : "good"}>{ratingAt(p, role)}</em>
       </button>
     </li>
@@ -462,7 +462,7 @@ function Picker({ s, index, onClose, onMove }: { s: Save; index: number; onClose
   return (
     <dialog ref={ref} className="dialog picker" onClose={onClose} onClick={(e) => e.target === ref.current && ref.current?.close()}>
       <header>
-        <h2>{current ? current.login : `Sign a ${ROLE_NAME[role]}`}</h2>
+        <h2>{current ? current.name : `Sign a ${ROLE_NAME[role]}`}</h2>
         <button className="x" onClick={() => ref.current?.close()}>Close</button>
       </header>
       {current && (
@@ -478,30 +478,13 @@ function Picker({ s, index, onClose, onMove }: { s: Save; index: number; onClose
           </label>
         </div>
       )}
-      <form
-        className="inline"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!q.trim()) return;
-          setBusy(true);
-          setError("");
-          try {
-            choose(await scoutPlayer(q));
-          } catch (x) {
-            setError((x as Error).message);
-            setBusy(false);
-          }
-        }}
-      >
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Any GitHub username" aria-label="GitHub username" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
-        <button className="btn" disabled={busy || !q.trim()}>{busy ? "Scouting…" : "Sign"}</button>
-      </form>
-      {error && <p role="alert" className="error">{error}</p>}
+      <PlayerSearch label="GitHub username" action="Sign" shortlist onQuery={setQ} onBusy={setBusy}
+        blocked={login=>s.players.some(p=>p && same(p.login,login))?"In team":undefined}
+        onPick={choose}/>
       <div className="scroll">
-        {s.bench.length > 0 && <><h3>Your bench</h3><ul>{s.bench.map(row)}</ul></>}
-        <h3>{text ? "Matching players" : `Best available at ${ROLE_NAME[role]}`}</h3>
-        <ul>{list.map(row)}</ul>
-        {!list.length && <p>Nobody here by that name. Press Sign to scout them on GitHub.</p>}
+        {!text && s.bench.length > 0 && <><h3>Your bench</h3><ul>{s.bench.map(row)}</ul></>}
+        {!!list.length && <><h3>{text ? "By language" : `Best available at ${ROLE_NAME[role]}`}</h3>
+        <ul>{list.map(row)}</ul></>}
       </div>
     </dialog>
   );

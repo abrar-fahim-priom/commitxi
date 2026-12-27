@@ -151,39 +151,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.pick-face {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--panel-2);
-  box-shadow: 0 0 0 2px #ffffff20;
-  overflow: hidden;
-  color: var(--text-2);
-}
-.pick-face img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pick-name {
-  min-width: 0;
-  flex: 1;
-  line-height: 1.25;
-}
-.pick-name > * {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pick-name small {
-  font-size: 0.8rem;
-  color: var(--text-2);
-  margin-top: 3px;
-}
 .team-board button,
 .draft-search button {
   width: 36px;

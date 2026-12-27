@@ -36,7 +36,6 @@ it.each(["", "a", "-abc", "abc--x", "octo in:email", "a/b", "x".repeat(40)])(
 );
 
 it("uses one cached search, keeps public fields only, and bounds the results", async () => {
-  vi.stubEnv("GITHUB_TOKEN", "fake");
   github.mockResolvedValue(
     Response.json({
       items: [
@@ -68,6 +67,42 @@ it("uses one cached search, keeps public fields only, and bounds the results", a
     "https://api.github.com/search/users",
   );
   expect(target.searchParams.get("q")).toBe("dev- in:login type:user");
+  expect(init?.headers).not.toHaveProperty("Authorization");
+});
+
+it("fetches GitHub display names and photos together for deployed search", async () => {
+  vi.stubEnv("GITHUB_TOKEN", "fake");
+  github.mockResolvedValue(
+    Response.json({
+      data: {
+        search: {
+          nodes: [
+            {
+              login: "dev",
+              name: "A Developer",
+              type: "User",
+              avatar_url: "https://avatars.githubusercontent.com/u/1",
+            },
+            null,
+            {},
+          ],
+        },
+      },
+    }),
+  );
+  expect((await (await call("dev")).json()).players).toEqual([
+    {
+      login: "dev",
+      name: "A Developer",
+      avatar: "https://avatars.githubusercontent.com/u/1",
+    },
+  ]);
+  expect(github).toHaveBeenCalledTimes(1);
+  const [url, init] = github.mock.calls[0];
+  expect(url).toBe("https://api.github.com/graphql");
+  expect(JSON.parse(String(init?.body)).variables.term).toBe(
+    "dev in:login type:user",
+  );
   expect(init?.headers).toHaveProperty("Authorization", "Bearer fake");
 });
 

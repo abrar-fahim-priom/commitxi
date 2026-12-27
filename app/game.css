@@ -196,11 +196,13 @@ summary { cursor: pointer; font-weight: 700; }
 .dialog header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
 .dialog .x { background: none; border: 0; padding: 8px 0; color: var(--text-2); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .dialog .x:hover { color: #fff; }
-.picker[open] { display: flex; flex-direction: column; gap: 14px; }
+.picker[open] { height: min(760px, 100dvh - 24px); display: flex; flex-direction: column; gap: 14px; }
 .picker header { margin: 0; }
 .picker .scroll { overflow: auto; margin-inline: -10px; padding-inline: 10px; }
 .picker h3 { margin: 14px 0 6px; }
-.picker li button { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; }
+.picker li button { display: grid; grid-template-columns: 42px minmax(0,1fr) auto auto; gap: 12px; align-items: center; width: 100%; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; }
+.picker .position-detail { color: var(--text-2); font-size: .875rem; }
+.bench .pick-face { width:32px; height:32px; }
 .picker li button:hover { background: var(--panel-2); }
 .picker small { display: block; color: var(--text-2); }
 .picker em { font-style: normal; font-size: 1.6rem; font-weight: 850; font-stretch: 78%; }
@@ -213,6 +215,7 @@ summary { cursor: pointer; font-weight: 700; }
 .draft::backdrop { background: radial-gradient(900px 520px at 50% 55%, rgba(38, 54, 128, 0.94), rgba(5, 7, 20, 0.97) 75%); }
 .draft header { justify-content: center; text-align: center; margin-bottom: 26px; }
 .draft header h2 { flex: 1 0 100%; font-size: clamp(1.9rem, 5vw, 3.4rem); }
+.draft .player-search { width:min(100%, 510px);margin:0 auto 22px; }
 .draft .progress { order: 1; }
 .draft .x { order: 2; margin-left: 14px; }
 .progress { display: flex; gap: 4px; }
@@ -432,6 +435,7 @@ body:has(.stage) [aria-label="Take the ball for a dribble"] { display: none; }
   .stage-tools { top: max(68px, calc(env(safe-area-inset-top) + 60px)); left: 14px; }
   .stage-tools button:last-child { margin-left: auto; }
   .stage-tools button { font-size: 0.8rem; padding: 0 9px; }
+  .picker .position-detail {max-width:58px; overflow-wrap:anywhere; font-size:.75rem}
   .picker .row .btn { flex: 1; padding: 0 8px; }
   .picker .swap { flex: 1 0 100%; }
 }
