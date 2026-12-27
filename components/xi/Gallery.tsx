@@ -143,8 +143,10 @@ export default function Vault() {
   useEffect(() => {
     vault()
       .then((r) => {
-        if (r) set(r);
-        else {
+        if (r) {
+          set(r);
+          toggle(Boolean(r.items[0]?.verified));
+        } else {
           login(true);
           tell("Sign in to see your saved cards and manage your Showcase.");
         }

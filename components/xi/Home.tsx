@@ -46,7 +46,7 @@ export function Search({
         spellCheck={false}
         placeholder={against ? "Opponent username" : "GitHub username"}
         name="username"
-        pattern="@?[A-Za-z0-9][A-Za-z0-9\-]{0,38}"
+        pattern="@?[A-Za-z0-9](?:[A-Za-z0-9]|-){0,38}"
         title="Enter a GitHub handle"
         required
       />
@@ -62,8 +62,8 @@ export function Search({
     </form>
   );
 }
-export default function Home() {
-  const [f, set] = useState(2);
+export default function Home({ initial }: { initial: number }) {
+  const [f, set] = useState(initial);
   const change = (n: number) => set((n + 5) % 5);
   return (
     <main className="xi-wrap">

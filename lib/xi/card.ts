@@ -28,7 +28,10 @@ export function design(card: Card, q = new URLSearchParams()): Design {
     family,
     color: /^[a-f0-9]{6}$/i.test(color) ? "#" + color : colors[family],
     number: /^\d{1,2}$/.test(q.get("number") || "") ? q.get("number")! : "11",
-    country: pickFlag(q.get("country"), card.country) || "",
+    country:
+      q.get("country") === "none"
+        ? ""
+        : pickFlag(q.get("country"), card.country) || "",
     motto: (q.get("motto") || card.archetype).slice(0, 34),
     finish: finishes.find((f) => f === q.get("finish")) || "Satin",
   };
@@ -38,7 +41,7 @@ export function query(d: Design) {
     style: families[d.family],
     color: d.color.slice(1),
     number: d.number,
-    country: d.country,
+    country: d.country || "none",
     motto: d.motto,
     finish: d.finish,
   });
