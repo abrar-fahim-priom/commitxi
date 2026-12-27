@@ -51,9 +51,9 @@ const dinMedium = localFont({
   display: "swap",
 });
 
-const TITLE = "Commit XI: build a football team out of GitHub";
+const TITLE = "Commit XI: your GitHub is a footballer";
 const DESCRIPTION =
-  "Pick two to eleven developers. Their GitHub stats become speed, passing and finishing. Then put them on the pitch.";
+  "Type a GitHub username and get a rated player card made from real stats. Then send it into a penalty shootout, or build a team around it.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: TITLE,
