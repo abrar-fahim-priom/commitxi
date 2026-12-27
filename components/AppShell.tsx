@@ -7,8 +7,6 @@ import CardFan from "@/components/CardFan";
 import LoadingScreen from "@/components/LoadingScreen";
 import dynamic from "next/dynamic";
 import FooterCredit from "@/components/FooterCredit";
-import BuyMeACoffee from "@/components/BuyMeACoffee";
-import SupportProductHunt from "@/components/SupportProductHunt";
 import GithubStar from "@/components/GithubStar";
 import { SAMPLE_CARDS } from "@/lib/github/samples";
 import { TOUR_STORAGE_KEY } from "@/components/tour/steps";
@@ -97,8 +95,6 @@ export default function AppShell({
         </footer>
       </main>
 
-      <BuyMeACoffee />
-      <SupportProductHunt />
 
       {modalOpen && <HowItWorksModal onClose={() => setModalOpen(false)} />}
       <WhatsNew />

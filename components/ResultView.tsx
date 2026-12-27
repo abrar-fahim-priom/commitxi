@@ -11,8 +11,6 @@ import DuelButton from "./DuelButton";
 import FlagPicker from "./FlagPicker";
 import Mascot from "./Mascot";
 import FooterCredit from "./FooterCredit";
-import BuyMeACoffee from "./BuyMeACoffee";
-import SupportProductHunt from "./SupportProductHunt";
 import GithubStar from "./GithubStar";
 import dynamic from "next/dynamic";
 import { AttributesPanel, MetricsPanel, ReportHeader } from "./ScoutReport";
@@ -262,8 +260,6 @@ export default function ResultView({
       </div>
     </main>
 
-    {!demo && <SupportProductHunt />}
-    {!demo && <BuyMeACoffee />}
 
     {modalOpen && <HowItWorksModal onClose={() => setModalOpen(false)} />}
 

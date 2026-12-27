@@ -1,3 +1,4 @@
+import { SITE } from "@/config/site";
 import type { Card } from "@/lib/scoring/types";
 
 // Share service — a pure module that, given a card, produces the share text and
@@ -5,8 +6,6 @@ import type { Card } from "@/lib/scoring/types";
 // gestures (native share sheet, window.open). Tested in isolation.
 
 export type SharePlatform = "x" | "linkedin" | "whatsapp";
-
-const SITE = "https://gitfut.com";
 
 // Deterministic line per login (FNV-1a) so a given user always gets the same
 // brag — leads with the flex, leaves room for the user's own comment.

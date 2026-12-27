@@ -1,11 +1,10 @@
+import { SITE } from "@/config/site";
 import type { MetadataRoute } from "next";
-
-const BASE = "https://gitfut.com";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", allow: "/", disallow: "/api/" },
-    sitemap: `${BASE}/sitemap.xml`,
-    host: BASE,
+    sitemap: `${SITE}/sitemap.xml`,
+    host: SITE,
   };
 }

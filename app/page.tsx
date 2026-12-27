@@ -1,3 +1,4 @@
+import { SITE } from "@/config/site";
 import Background from "@/components/Background";
 import AppShell from "@/components/AppShell";
 import { getRepoStars } from "@/lib/github/stars";
@@ -12,15 +13,15 @@ const JSON_LD = {
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://gitfut.com/#website",
-      url: "https://gitfut.com",
+      "@id": `${SITE}/#website`,
+      url: SITE,
       name: "GitFut",
       description: "Turn any GitHub profile into a player card rated out of 99.",
     },
     {
       "@type": "WebApplication",
       name: "GitFut",
-      url: "https://gitfut.com",
+      url: SITE,
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Web",
       browserRequirements: "Requires JavaScript",

@@ -323,7 +323,7 @@ function PlayerCard({ card }: { card: Card }) {
             opacity: 0.62,
           }}
         >
-          GITFUT.COM
+          GITFUT
         </div>
         <div
           style={{

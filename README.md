@@ -10,31 +10,30 @@
 
 <br/><br/>
 
-<a href="https://gitfut.com/torvalds"><img src="https://gitfut.com/torvalds.png" width="240" alt="GitFut card"></a>
-<a href="https://gitfut.com/ThePrimeagen"><img src="https://gitfut.com/ThePrimeagen.png" width="240" alt="GitFut card"></a>
-<a href="https://gitfut.com/t3dotgg"><img src="https://gitfut.com/t3dotgg.png" width="240" alt="GitFut card"></a>
-
-<br/><br/>
-
 </div>
 
-<br/>
+This portfolio fork of [GitFut by Younesfdj and contributors](https://github.com/Younesfdj/gitfut) retains the [MIT license](LICENSE).
 
-## 🃏 &nbsp;Embed your card
+## Deploy on Vercel
 
-Your card lives at a URL. Drop it in your profile README, your portfolio, anywhere — and it **re-scouts itself** as your stats change.
+1. [Import this fork](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2Fabrar-fahim-priom%2Fgitfut) using the Next.js defaults, repository root and production branch `master`.
+2. Add `GITHUB_TOKEN` under Environment Variables for Production. Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with read-only public repository access. Keep it server-side. Without it, only built-in profiles such as `torvalds` work.
+3. Deploy. Check `/api/card/abrar-fahim-priom` for profile JSON, then open `/abrar-fahim-priom.png`. A PNG alone can be a fallback image.
 
-```md
-[![My GitFut card](https://gitfut.com/YOUR_USERNAME.png)](https://gitfut.com/YOUR_USERNAME)
+Production links use Vercel's project domain and previews use their deployment URL. To pin a custom domain, connect it in Vercel and set `NEXT_PUBLIC_SITE_URL` in Production to its full origin, such as `https://gitfut.example.com`. Redeploy after changing environment variables. Optional `REDIS_URL` enables the cache and counter.
+
+For local development, copy `.env.example` to `.env.local`, then run `npm ci` and `npm run dev`. Leave the token blank to try sample profiles.
+
+## Embed the card in a portfolio
+
+Replace both occurrences of `gitfut.example.com` with your production domain.
+
+```html
+<a href="https://gitfut.example.com/abrar-fahim-priom">
+  <img src="https://gitfut.example.com/abrar-fahim-priom.png"
+       alt="Abrar Fahim Priom’s GitHub player card" width="270" height="410" loading="lazy">
+</a>
 ```
-
-| | |
-|---|---|
-| **`gitfut.com/<username>.png`** | your card, as a live image |
-| **`gitfut.com/<username>`** | the full scout report |
-| **`?country=XX`** | override the flag (e.g. `?country=DZ`) |
-
-<br/>
 
 ## ⚙️ &nbsp;How the scouting works
 
@@ -131,7 +130,7 @@ The whole cabinet is computed server-side at scout time and cached with the card
 
 **Built with** Next.js · TypeScript · Tailwind · Redis
 
-**[gitfut.com](https://gitfut.com)** &nbsp;·&nbsp; scout someone today
+[View the portfolio fork](https://github.com/abrar-fahim-priom/gitfut)
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=90&color=0:39d353,100:006d32&section=footer" alt="" width="100%">
 

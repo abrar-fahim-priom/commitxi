@@ -13,7 +13,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN BUILD_STANDALONE=1 npm run build
 
 FROM base AS runner
 WORKDIR /app

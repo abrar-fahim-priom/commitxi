@@ -1,3 +1,4 @@
+import { HOST } from "@/config/site";
 import { ImageResponse } from "next/og";
 import { after } from "next/server";
 import { readFile } from "node:fs/promises";
@@ -142,7 +143,7 @@ export default async function Image({
               marginTop: 10,
             }}
           >
-            gitfut.com
+            {HOST}
           </div>
         </div>
       ),
