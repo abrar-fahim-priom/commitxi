@@ -1,17 +1,28 @@
 import type { Metadata } from "next";
 import MatchScreen from "@/components/game/MatchScreen";
 import { decodeTeam } from "@/lib/game/squad";
+import { sharePreview } from "@/lib/share-preview";
 
 type Q = Promise<Record<string, string | string[] | undefined>>;
 const params = (q: Awaited<Q>) =>
   new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => typeof e[1] === "string"));
 
 export async function generateMetadata({ searchParams }: { searchParams: Q }): Promise<Metadata> {
-  const link = decodeTeam(params(await searchParams));
-  if (!link) return { title: "Match · Commit XI", alternates: { canonical: "/match" } };
+  const q = params(await searchParams);
+  const link = decodeTeam(q);
+  if (!link)
+    return {
+      ...sharePreview({ title: "Play a match · Commit XI", description: "A football match between GitHub developers. Play it yourself, or press auto-play and watch.", path: "/match" }),
+      alternates: { canonical: "/match" },
+    };
+  const path = "/match?" + q;
   return {
-    title: `${link.name} have challenged you · Commit XI`,
-    description: `${link.logins.length} developers led by @${link.logins[link.logins.length - 1]}. Open the link and play against them.`,
+    ...sharePreview({
+      title: `${link.name} have challenged you · Commit XI`,
+      description: `${link.logins.length} developers led by @${link.logins[link.logins.length - 1]}. Open the link and play against them.`,
+      path,
+    }),
+    alternates: { canonical: path },
     robots: { index: false },
   };
 }

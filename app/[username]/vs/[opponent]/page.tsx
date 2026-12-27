@@ -4,6 +4,7 @@ import Link from "next/link";
 import Versus from "@/components/game/Versus";
 import { type GithubError } from "@/lib/github/client";
 import { loadCard } from "@/lib/scout";
+import { sharePreview } from "@/lib/share-preview";
 
 import { pickFlag } from "@/lib/flagPriority";
 import { recordScout } from "@/lib/analytics";
@@ -26,16 +27,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { username, opponent } = await params;
   const [a, b] = await Promise.all([loadCard(username), loadCard(opponent)]);
   if ("card" in a && "card" in b) {
-    // The fixture unfurl is the file-convention opengraph-image.tsx in this
-    // folder; Next wires it into og:image + twitter:image automatically, so we
-    // only set the copy here. summary_large_image makes X render it full-bleed.
+    const path = `/${a.card.login}/vs/${b.card.login}`;
     return {
-      title: `${a.card.name} vs ${b.card.name} · Commit XI Duel`,
-      // Score-free on purpose: the fixture poster and this line sell the click,
-      // the page plays the match.
-      description: `@${a.card.login} against @${b.card.login}, five penalties each. You take them.`,
-      alternates: { canonical: `/${a.card.login}/vs/${b.card.login}` },
-      twitter: { card: "summary_large_image" },
+      ...sharePreview({
+        title: `${a.card.name} vs ${b.card.name} · Commit XI`,
+        // No score: the page plays the match.
+        description: `@${a.card.login} against @${b.card.login}, five penalties each. You take them.`,
+        path,
+        image: `${path}/opengraph-image`,
+        alt: `${a.card.name} and ${b.card.name}, head to head`,
+      }),
+      alternates: { canonical: path },
     };
   }
   return {

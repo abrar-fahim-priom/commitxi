@@ -1,4 +1,5 @@
-import { KINDS, kindOf, posName } from "@/lib/xi/faces";
+import { cardQuery, sharePreview } from "@/lib/share-preview";
+import { posName } from "@/lib/xi/faces";
 import { after } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,17 +14,21 @@ import CardScreen from "@/components/game/CardScreen";
 
 export const dynamic = "force-dynamic"; // per-user, token-gated, always fresh
 
-export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
-  const { username } = await params;
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ username: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  const [{ username }, q] = await Promise.all([params, searchParams]);
   const res = await loadCard(username);
   if ("card" in res) {
+    const c = res.card, look = cardQuery(q);
+    const pos = posName(c.position, q.style === "FIFA" ? "fifa" : "efootball");
     return {
-      title: `${res.card.name}, ${res.card.overall} ${KINDS[kindOf(res.card)].label} · Commit XI`,
-      description: `${res.card.name} scouted on Commit XI: ${res.card.overall} ${posName(res.card.position)}, ${res.card.archetype}.`,
-      alternates: { canonical: `/${res.card.login}` },
-      twitter: { card: "summary_large_image" },
-      // og:image comes from the file-convention opengraph-image.tsx (the landscape
-      // unfurl card). The portrait FUT card lives at /<login>.png for README embeds.
+      ...sharePreview({
+        title: `${c.name}, ${c.overall} ${pos} · Commit XI`,
+        description: `${c.archetype}, scouted from GitHub. Sign ${c.login} to your team or take them on at penalties.`,
+        path: `/${c.login}${look}`,
+        image: `/${c.login}/preview${look}`,
+        alt: `${c.name}'s Commit XI player card`,
+      }),
+      alternates: { canonical: `/${c.login}` },
     };
   }
   // Not a real profile — keep these soft-404s out of the index.
