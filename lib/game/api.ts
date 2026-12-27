@@ -23,21 +23,31 @@ export async function scoutPlayer(input: string): Promise<Player> {
   }
 }
 
-/** Load many at once, three at a time. The roster is used first to save quota. */
-export async function scoutMany(logins: string[], onPlayer?: (p: Player, done: number) => void): Promise<Player[]> {
+// A new person takes GitHub about four seconds, sometimes ten. Seven at a time
+// covers a repo in two rounds and stays well under GitHub's limit on requests at once.
+const AT_ONCE = 7;
+const GRACE = 1500;
+
+/** Load many people. The roster is used first to save quota. Once `enough` have
+ *  arrived, the rest get a moment longer and are then left behind. */
+export async function scoutMany(logins: string[], onPlayer?: (p: Player, done: number) => void, enough = Infinity): Promise<Player[]> {
   const out: Player[] = [];
   const queue = [...logins];
-  await Promise.all(
-    Array.from({ length: 3 }, async () => {
-      for (let l = queue.shift(); l; l = queue.shift()) {
+  let over = false, full = () => {};
+  const timeUp = new Promise<void>((done) => { full = () => setTimeout(done, GRACE); });
+  const all = Promise.all(
+    Array.from({ length: AT_ONCE }, async () => {
+      for (let l = queue.shift(); l && !over; l = queue.shift()) {
         const p = inRoster(l) ?? (await live(l).catch(() => null));
-        if (p) {
-          out.push(p);
-          onPlayer?.(p, out.length);
-        }
+        if (!p || over) continue;
+        out.push(p);
+        onPlayer?.(p, out.length);
+        if (out.length === enough) full();
       }
     }),
   );
+  await Promise.race([all, timeUp]);
+  over = true;
   return out;
 }
 
@@ -49,8 +59,8 @@ export async function callUp(from: string): Promise<string[]> {
 }
 
 /** Turn a challenge link into a team. Anyone who cannot be loaded is replaced. */
-export async function teamFromLink(l: TeamLink, spare: Player[]): Promise<Team> {
-  const got = await scoutMany(l.logins);
+export async function teamFromLink(l: TeamLink, spare: Player[], onPlayer?: (p: Player) => void): Promise<Team> {
+  const got = await scoutMany(l.logins, onPlayer);
   const slots = l.logins.map((x) => got.find((p) => p.login.toLowerCase() === x.toLowerCase()) ?? null);
   return { name: l.name, kit: l.kit, formation: l.formation, players: autoFill(slots, spare, l.formation) as Player[] };
 }
@@ -68,9 +78,9 @@ const KNOWN: Record<string, Kit> = {
 export const repoOf = (s: string) => s.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/(\.git)?\/?$/, "");
 
 /** The people who build a repo, as a team to play against. It may have fewer than eleven. */
-export async function teamFromRepo(source: string, onPlayer?: (done: number, of: number) => void): Promise<Team> {
+export async function teamFromRepo(source: string, onPlayer?: (p: Player, of: number) => void): Promise<Team> {
   const repo = repoOf(source), logins = await callUp(repo);
-  const got = await scoutMany(logins, (_, n) => onPlayer?.(n, logins.length));
+  const got = await scoutMany(logins, (p) => onPlayer?.(p, logins.length), MAX_TEAM);
   if (got.length < MIN_TEAM) throw new Error(logins.length < MIN_TEAM ? `${repo} has too few contributors for a team.` : `GitHub would not let us scout the people behind ${repo} right now.`);
   const seed = [...repo.toLowerCase()].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7);
   return {

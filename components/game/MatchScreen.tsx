@@ -57,15 +57,21 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
   const [note, setNote] = useState("");
   const [watch, setWatch] = useState(false);
   const [scouting, setScouting] = useState("");
+  const [arrived, setArrived] = useState<{ players: Player[]; of: number }>({ players: [], of: link?.logins.length ?? 0 });
   const [error, setError] = useState("");
   const asked = useRef(0);
 
   const play = useCallback(async (source: string) => {
     const mine = ++asked.current;
     setError("");
+    setArrived({ players: [], of: 0 });
     setScouting(`Looking up who builds ${repoOf(source)}…`);
     try {
-      const team = await teamFromRepo(source, (n, of) => mine === asked.current && setScouting(`${n} of ${of} have arrived`));
+      const team = await teamFromRepo(source, (p, of) => {
+        if (mine !== asked.current) return;
+        setArrived((a) => ({ players: [...a.players, p], of }));
+        setScouting("They are on their way.");
+      });
       if (mine === asked.current) setRival({ team, whole: true, from: repoOf(source).toLowerCase() });
     } catch (e) {
       if (mine !== asked.current) return;
@@ -79,7 +85,7 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
   useEffect(() => {
     if (!link && !repo) return;
     let on = true;
-    if (link) teamFromLink(link, ROSTER.slice(20)).then((team) => on && setRival({ team, whole: true, from: "link" }));
+    if (link) teamFromLink(link, ROSTER.slice(20), (p) => on && setArrived((a) => ({ ...a, players: [...a.players, p] }))).then((team) => on && setRival({ team, whole: true, from: "link" }));
     else queueMicrotask(() => void play(repo!));
     return () => { on = false; };
   }, [link, repo, play]);
@@ -137,7 +143,7 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
     setStage("before");
   };
 
-  if (!away) return <main className="wrap loading"><h1 className="page-title">{link ? link.name : repo}</h1><p role="status">{scouting || `Scouting ${link?.name ?? repo}…`}</p></main>;
+  if (!away) return <main className="wrap loading"><h1 className="page-title">{link ? link.name : repo}</h1><p role="status">{scouting || `Scouting ${link?.name ?? repo}…`}</p><Arrivals {...arrived} /></main>;
 
   if (stage === "play")
     return <MatchStage home={home} away={away} level={SHARP[sharp]} seed={seed} watch={watch} onFull={onFull} />;
@@ -226,6 +232,7 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
                 {REPOS.map((r) => <button key={r} className="chip" aria-pressed={rival?.from === r} disabled={!!scouting} onClick={() => void play(r)}>{r}</button>)}
               </div>
               <p role="status" className="status">{scouting}</p>
+              {scouting && <Arrivals {...arrived} />}
               {error && <p role="alert" className="error">{error}</p>}
             </div>
             <div>
@@ -247,6 +254,18 @@ function Fixture({ vs, link }: { vs: string | null; link: TeamLink | null }) {
         <details className="how"><summary>How to play</summary><Controls /></details>
       </div>
     </main>
+  );
+}
+
+/** The other team walking in: a card for everyone who is here, a gap for everyone who is not. */
+function Arrivals({ players, of }: { players: Player[]; of: number }) {
+  return (
+    <ol className="arrivals" aria-label="Players who have arrived">
+      {Array.from({ length: of || 11 }, (_, i) => {
+        const p = players[i];
+        return <li key={i} data-here={p ? true : undefined} aria-hidden={p ? undefined : true}>{p && <><MatchCard player={p} /><span className="sr-only">{p.name}, {p.ovr}</span></>}</li>;
+      })}
+    </ol>
   );
 }
 
