@@ -167,6 +167,7 @@ export default function CardScreen({ card: c, initial }: { card: Card; initial: 
             <p><b>{ROLE_NAME[c.position].replace(/^./, ch => ch.toUpperCase())} · {c.archetype}</b>{c.archetypeBlurb}.</p>
           </div>
           <div className="own-do hero-in">
+            <a className="btn alt" href={"/wrapped/"+c.login}>Watch Wrapped ↗</a>
             <a className="btn big" href="#skills">Explore stats ↓</a>
             <button className="btn alt" onClick={() => { sign(toPlayer(c)); router.push("/squad"); }}>Sign to my team</button>
             <PlayerSearch label="Rival's GitHub username" action="Play 1v1" alternate

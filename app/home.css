@@ -124,3 +124,27 @@
 .hero .btn svg { transition: transform .2s; }
 .hero .btn:hover svg { transform: translate(2px,-2px); }
 .small-open small { display:block; margin-top:8px; color:#dbe1ff; overflow-wrap:anywhere; }
+
+/* The match programme doubles as the entrance to the season stories. */
+.season-link {display:inline-flex;align-items:center;gap:10px;color:#cdff39;font-weight:800;text-decoration:none;width:fit-content}
+.season-link:hover{text-decoration:underline}
+.season-banner{position:relative;isolation:isolate;background:#4123d8;padding:clamp(28px,6vw,88px) max(6vw,calc((100vw - 1220px)/2));display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;color:#fff}
+.season-banner>div:first-child{max-width:510px;min-width:0;display:grid;gap:21px}
+.season-banner strong{font:700 .86rem var(--font-jetbrains),monospace;letter-spacing:.11em;color:#cdff39}
+.season-banner h2{font-weight:950;font-size:clamp(3.5rem,6.4vw,7rem);line-height:.9;letter-spacing:-.065em}
+.season-banner p{font-size:1.11rem;max-width:41ch;line-height:1.46}
+.season-banner>div>a{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;background:#cdff39;color:#100825;padding:14px 18px;border-radius:36px;font-weight:800;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+.season-banner>div>a:hover{background:#fff}
+.season-banner>div>a svg{flex-shrink:0}
+.season-illustration{position:absolute;right:0;width:49%;height:100%;overflow:hidden;display:grid;place-items:center;container-type:inline-size;background:repeating-radial-gradient(ellipse at center,#4123d8 0 14px,#fc94d9 15px 22px);clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
+.season-illustration:before{content:"";width:75%;aspect-ratio:1;background:repeating-conic-gradient(#cdff39 0 9deg,transparent 9deg 18deg);border-radius:50%}
+.season-illustration i{position:absolute;width:56%;aspect-ratio:1;background:url(/awards/ball.webp) left top / 1200% auto;filter:drop-shadow(18px 32px 22px #1207568a)}
+.season-illustration b,.season-illustration span{position:absolute;bottom:16%;background:#cdff39;padding:1.3cqw 3cqw;transform:rotate(-9deg);font-weight:950;color:#110727;font-size:3.6cqw;border-radius:8cqw}
+.season-illustration b{top:13%;bottom:auto;right:19%;font:900 8cqw/1 var(--font-inter);background:#ff91db;border:3px solid #100825;transform:rotate(10deg)}
+@media(prefers-reduced-motion:no-preference){.season-illustration i{animation:season-float 6s ease-in-out infinite alternate}}
+@keyframes season-float{to{transform:translateY(-4%) rotate(32deg)}}
+@media(max-width:760px){
+.season-banner{grid-template-columns:100%;gap:24px;padding:32px 20px 0}
+.season-illustration{position:relative;width:calc(100% + 40px);margin:0 -20px;height:min(73vw,365px);clip-path:none}
+.season-banner>div:first-child{gap:16px}
+}

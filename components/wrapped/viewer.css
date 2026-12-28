@@ -1,0 +1,220 @@
+.season-shell {
+  max-width: 1080px;
+  margin: auto;
+  padding: 12px 5% 64px;
+  color: #f8f8ff;
+  box-sizing: content-box;
+}
+.season-tools,
+.season-player {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.season-tools {
+  margin: 0 auto 20px;
+  max-width: 890px;
+}
+.season-tools > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.season-tools select {
+  width: auto;
+  font: inherit;
+  font-weight: 750;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #424a77;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: 8px;
+}
+.season-player {
+  gap: clamp(32px, 7vw, 108px);
+  background: radial-gradient(ellipse at 26% 48%, #5531a541, transparent 68%);
+}
+.season-view {
+  width: min(42%, max(308px, calc((100svh - 248px) * 0.5625)), 480px);
+  flex-shrink: 0;
+}
+.season-view canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9/16;
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: pan-y;
+  box-shadow: 0 25px 70px #0004;
+}
+.season-progress,
+.season-pad,
+.season-copy,
+.season-exports button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.season-progress {
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.season-progress button {
+  position: relative;
+  flex: 1;
+  padding: 11px 0;
+  border: none;
+  background: none;
+}
+.season-progress button:before,
+.season-progress button div {
+  position: absolute;
+  inset: 9px 0;
+  height: 4px;
+  border-radius: 4px;
+  background: #f5f6ff45;
+  content: "";
+  transform-origin: left;
+}
+.season-progress button div {
+  background: #cdff39;
+}
+.season-pad {
+  gap: 18px;
+  margin-top: 10px;
+}
+.season-pad button,
+.season-exports button {
+  border: 1px solid #3b4160;
+  background: #181c37;
+  border-radius: 10px;
+  color: white;
+  font-weight: 720;
+  min-height: 48px;
+}
+.season-pad button {
+  padding: 0;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.season-pad button:hover,
+.season-exports button:hover {
+  background: #4331af;
+}
+.season-shell button:disabled {
+  opacity: 0.45;
+}
+.season-panel {
+  width: min(47%, 420px);
+  min-width: 0;
+}
+.season-kicker {
+  font:
+    700 0.85rem var(--font-jetbrains),
+    monospace;
+  letter-spacing: 0.12em;
+  color: #cdff39;
+}
+.season-panel h1 {
+  font-size: clamp(48px, 4.8vw, 66px);
+  font-weight: 950;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+  margin: 16px 0 24px;
+}
+.season-name {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+  color: #ff91db;
+  font-weight: 760;
+  text-decoration: none;
+}
+.season-summary {
+  padding: 14px 18px;
+  background: #151a36;
+  border-left: 4px solid #cdff39;
+  margin: 20px 0;
+  min-height: 104px;
+}
+.season-panel p,
+.season-panel [role="status"] {
+  font-size: 0.94rem;
+  color: #c0c7e0;
+  overflow-wrap: anywhere;
+}
+.season-panel h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.season-exports {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0;
+}
+.season-exports button:first-child {
+  color: #090820;
+  background: #cdff39;
+}
+.season-copy,
+.season-panel [role="status"] button {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  color: white;
+  font-weight: 650;
+  padding: 0;
+}
+.season-copy {
+  margin-top: 20px;
+}
+.season-wait {
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+  padding-block: 27vh;
+  color: #cdff39;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .season-player {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .season-shell {
+    padding: 4px 14px 64px;
+  }
+  .season-tools {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .season-tools > div:first-child {
+    flex-basis: 100%;
+  }
+  .season-tools select {
+    width: 100%;
+    min-height: 40px;
+  }
+  .season-view {
+    width: min(100%, max(236px, calc((100svh - 291px) * 0.5625)));
+  }
+  .season-panel {
+    width: 100%;
+    max-width: 452px;
+  }
+  .season-panel h1,
+  .season-panel .season-kicker,
+  .season-summary {
+    display: none;
+  }
+  .season-panel h2 {
+    margin-top: 14px;
+  }
+}

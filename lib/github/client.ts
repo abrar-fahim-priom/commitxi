@@ -86,7 +86,8 @@ const ENDPOINT = "https://api.github.com/graphql";
 // predate it — e.g. "Gandalf-", a real 2014 account. GitHub is the arbiter of
 // existence; this only screens out impossible input (spaces, symbols, over-length).
 const VALID = /^(?=.*[a-z\d])[a-z\d-]{1,39}$/i;
-const GITHUB_EPOCH_YEAR = 2008; // GitHub launched Feb 2008; no account predates it.
+export const validLogin = (login: string) => VALID.test(login);
+export const GITHUB_EPOCH_YEAR = 2008; // GitHub launched Feb 2008; no account predates it.
 const LIFETIME_BATCH = 4; // contribution windows per request — stays well under GitHub's timeout.
 // A repo only feeds the language signal once the user has really worked in it —
 // this many commits in the last year — so a single drive-by typo fix to a large
@@ -163,6 +164,7 @@ async function gql<T>(
   login: string,
   tok: PoolToken,
   retries = 1,
+  strict = false,
 ): Promise<{ user: T | null }> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     let res: Response;
@@ -226,8 +228,8 @@ async function gql<T>(
     // A GraphQL error with data.user null is NOT "no such user" unless GitHub
     // says so (NOT_FOUND). Anything else was collapsing real errors — resource
     // limits above all — into a false "notfound" (issue #79).
-    if (body.errors?.length && !body.data?.user) {
-      if (body.errors.every((e) => e.type === "NOT_FOUND"))
+    if (body.errors?.length && (strict || !body.data?.user)) {
+      if (!body.data?.user && body.errors.every((e) => e.type === "NOT_FOUND"))
         return { user: null };
       if (body.errors.some((e) => e.type === "RESOURCE_LIMITS_EXCEEDED"))
         return fail(
@@ -239,6 +241,8 @@ async function gql<T>(
         body.errors[0]?.message ?? "GitHub returned a GraphQL error.",
       );
     }
+    if (strict && body.data?.user === undefined)
+      return fail("network", "GitHub returned an incomplete response.");
     // Field-level errors alongside a usable user node are a partial success —
     // keep the data.
     return { user: body.data?.user ?? null };
@@ -573,20 +577,94 @@ export async function fetchWindows(
   }
 }
 
-export async function fetchProfile(
-  username: string,
-  now = new Date(),
-): Promise<RawPayload> {
-  const login = username.trim().replace(/^@/, "");
-  if (!VALID.test(login))
+async function withToken<T>(login: string, request: (tok: PoolToken) => Promise<T>) {
+  if (!validLogin(login))
     return fail("invalid", "That doesn't look like a GitHub username.");
 
   const pool = tokenPool();
   if (!pool.length) return fail("config", "Server is missing a GitHub token.");
 
-  // One token per scout (hash-sharded on the login), threaded through every
-  // query below so a user's profile + lifetime batches never straddle tokens.
-  let tok = pickToken(login, pool) as PoolToken;
+  const tok = pickToken(login, pool) as PoolToken;
+  try {
+    return { result: await request(tok), tok };
+  } catch (e) {
+    if ((e as GithubError).type !== "ratelimit" || pool.length < 2) throw e;
+    const fallback = await pickFailover(tok.idx, pool);
+    if (!fallback) throw e;
+    return { result: await request(fallback), tok: fallback };
+  }
+}
+
+// Wrapped needs each day, including zero days. Keep the request small and
+// split only at UTC midnight so even busy profiles preserve daily totals.
+interface CalendarNode {
+  databaseId: number;
+  contributionsCollection: Pick<RecentNode, "contributionCalendar">;
+}
+type DailyCalendar = { databaseId: number; calendar: [string, number][] };
+const DAY_MS = 86_400_000;
+
+export async function fetchCalendar(
+  login: string,
+  from: number,
+  until: number, // exclusive
+): Promise<DailyCalendar> {
+  const incomplete = () => fail("network", "GitHub returned an incomplete calendar.");
+  async function window(tok: PoolToken, start: number, end: number, depth: number): Promise<DailyCalendar> {
+    const days = Math.ceil((end - start) / DAY_MS);
+    const split = async () => {
+      const mid = start + Math.floor(days / 2) * DAY_MS;
+      const [a, b] = await Promise.all([
+        window(tok, start, mid, depth + 1),
+        window(tok, mid, end, depth + 1),
+      ]);
+      if (a.databaseId !== b.databaseId) return incomplete();
+      return { databaseId: a.databaseId, calendar: a.calendar.concat(b.calendar) };
+    };
+    if (days > 365) return split();
+    const query = `query Wrapped($login: String!) {
+      user(login: $login) {
+        databaseId
+        contributionsCollection(from: "${new Date(start).toISOString()}", to: "${new Date(end - 1).toISOString()}") {
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
+        }
+      }
+    }`;
+    let user: CalendarNode | null;
+    try {
+      ({ user } = await gql<CalendarNode>(query, login, tok, 1, true));
+    } catch (e) {
+      if ((e as GithubError).type !== "resource" || depth >= 3 || days < 2) throw e;
+      return split();
+    }
+    if (!user) return fail("notfound", "No GitHub user by that name.");
+    const weeks = user.contributionsCollection?.contributionCalendar?.weeks;
+    if (!Array.isArray(weeks) || !Number.isInteger(user.databaseId)) return incomplete();
+    const counts = new Map<string, number>();
+    for (const week of weeks) {
+      for (const { date, contributionCount } of week.contributionDays) {
+        if (!date || !Number.isSafeInteger(contributionCount) || contributionCount < 0 || counts.has(date))
+          return incomplete();
+        counts.set(date, contributionCount);
+      }
+    }
+    const calendar: DailyCalendar["calendar"] = [];
+    for (let ms = start; ms < end; ms += DAY_MS) {
+      const date = new Date(ms).toISOString().slice(0, 10);
+      const count = counts.get(date);
+      if (count === undefined) return incomplete();
+      calendar.push([date, count]);
+    }
+    return { databaseId: user.databaseId, calendar };
+  }
+  return (await withToken(login, (tok) => window(tok, from, until, 0))).result;
+}
+
+export async function fetchProfile(
+  username: string,
+  now = new Date(),
+): Promise<RawPayload> {
+  const login = username.trim().replace(/^@/, "");
 
   // The one-shot profile query, degrading to the windowed rebuild when GitHub's
   // resource limits reject it for a hyperactive profile.
@@ -600,18 +678,7 @@ export async function fetchProfile(
     }
   };
 
-  let user: UserNode | null;
-  try {
-    user = await fetchUser(tok);
-  } catch (e) {
-    // Only a rate limit is cured by another token (a timeout or 5xx would just
-    // fail again) — retry once on the healthiest token, if the pool has one.
-    if ((e as GithubError).type !== "ratelimit" || pool.length < 2) throw e;
-    const fallback = await pickFailover(tok.idx, pool);
-    if (!fallback) throw e; // every other token is benched too
-    tok = fallback;
-    user = await fetchUser(tok);
-  }
+  const { result: user, tok } = await withToken(login, fetchUser);
   if (!user) return fail("notfound", "No GitHub user by that name.");
 
   const createdYear = new Date(user.createdAt).getUTCFullYear();

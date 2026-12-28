@@ -1,3 +1,4 @@
+import {form} from "@/lib/game/form";
 import {
   BookMarked,
   CalendarDays,
@@ -72,7 +73,7 @@ function report(c: Card, skill: StatKey): Report {
         scope: "Last 12 months",
         figures: [
           ["Active days", value("Active days"), CalendarDays],
-          ["Contributions", c.activity?.recent, GitCommitHorizontal],
+          ["Contributions", form(c.calendar??[])?.total??c.activity?.recent, GitCommitHorizontal],
         ],
         note: "Speed combines active days with contributions per active day.",
       };

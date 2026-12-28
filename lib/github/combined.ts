@@ -1,20 +1,18 @@
 import type { RawPayload } from "./client";
 import type { YearBreakdown } from "../scoring/types";
 
-// Combine GitHub counts before scoring. Accounts may be active on the same
-// date and work on the same repositories. A follower is a follow per account.
-export function combineProfiles(
-  personal: RawPayload,
-  work: RawPayload,
-): RawPayload {
+type CalendarSource = Pick<RawPayload, "databaseId" | "calendar">;
+
+export function combineCalendars(
+  personal: CalendarSource,
+  work: CalendarSource,
+): [string, number][] {
   if (personal.databaseId !== 130240077 || work.databaseId !== 254402759)
     throw {
       type: "invalid",
       message: "The linked accounts could not be verified.",
     };
   const calendar = new Map<string, number>();
-  const seasons = new Map<number, YearBreakdown>();
-  const languages = new Map<string, string | null>();
   for (const p of [personal, work]) {
     if (!p.calendar?.length)
       throw {
@@ -23,6 +21,20 @@ export function combineProfiles(
       };
     for (const [day, value] of new Map(p.calendar))
       calendar.set(day, (calendar.get(day) ?? 0) + value);
+  }
+  return [...calendar.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+
+// Combine GitHub counts before scoring. Accounts may be active on the same
+// date and work on the same repositories. A follower is a follow per account.
+export function combineProfiles(
+  personal: RawPayload,
+  work: RawPayload,
+): RawPayload {
+  const days = combineCalendars(personal, work).slice(-365);
+  const seasons = new Map<number, YearBreakdown>();
+  const languages = new Map<string, string | null>();
+  for (const p of [personal, work]) {
     for (const y of p.years) {
       const row = seasons.get(y.year) ?? {
         year: y.year,
@@ -49,9 +61,6 @@ export function combineProfiles(
       ),
     );
   }
-  const days = [...calendar.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-365);
   return {
     ...personal,
     createdAt:

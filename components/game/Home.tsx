@@ -2,7 +2,7 @@
 import PlayerSearch from "./PlayerSearch";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CirclePlay } from "lucide-react";
 import { PERSONAL, isFounder } from "@/lib/identity";
 import { playerPath } from "@/lib/share-preview";
 import { useRouter } from "next/navigation";
@@ -87,6 +87,7 @@ export default function Home({ style }: { style: string | null }) {
           <PlayerSearch label="GitHub username" action="Find player" alternate={mine}
             onFocus={()=>{touched.current=true}}
             onPick={player=>{setWho(player);setMine(true)}} />
+          <Link prefetch={false} onFocus={()=>{touched.current=true}} className="season-link" href={"/wrapped/"+who.login}><CirclePlay size={22}/> Watch {mine?"your":"season"} Wrapped <span>↗</span></Link>
           {!mine && <div className="small-open">{openCard}<small>@{who.login}</small></div>}
           {mine && (
             <div className="row">
@@ -119,6 +120,16 @@ export default function Home({ style }: { style: string | null }) {
         </div>
       </section>
 
+      <section id="wrapped" className="season-banner" aria-labelledby="wrapped-title">
+        <div>
+          <strong>COMMIT XI &nbsp; / &nbsp; WRAPPED</strong>
+          <h2 id="wrapped-title">Your season<br/>in code.</h2>
+          <p>Find your matchday, longest streak and biggest performance. Take all eight stories home as a video, slides or a poster.</p>
+          <Link prefetch={false} href={"/wrapped/"+who.login} onFocus={()=>{touched.current=true}}><CirclePlay/> Watch @{who.login}’s season</Link>
+          <PlayerSearch label="GitHub username" action="View Wrapped" onPick={player=>router.push("/wrapped/"+player.login)} onFocus={()=>{touched.current=true}}/>
+        </div>
+        <div className="season-illustration" aria-hidden="true"><i/><b>XI</b><span>★ &nbsp; MATCHDAY &nbsp; ★</span></div>
+      </section>
       <HomeDuel who={who} mine={mine} />
       <HomeEleven who={who} mine={mine} />
 
