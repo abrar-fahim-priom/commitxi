@@ -37,7 +37,7 @@ const ASSETS: Asset[] = [
   { key: "golden_boot", model: "3D-Models/golden_boot.glb", frames: 96, fps: 12, size: 320, mode: "spin", lights: "trophy" },
   { key: "ballon_dor", model: "awards/golden_ball.glb", frames: 96, fps: 12, size: 320, mode: "spin", lights: "trophy", env: 2 },
   { key: "wc_golden_ball", model: "awards/golden_ball_world_cup.glb", frames: 96, fps: 12, size: 320, mode: "spin", lights: "trophy" },
-  { key: "ball", model: "3D-Models/fifa_trionda_ball_world_cup_2026.glb", frames: 126, fps: 20, size: 160, mode: "tumble", lights: "ball" },
+  // The original ball is generated separately by node scripts/club-ball.mjs.
 ];
 
 const MIME: Record<string, string> = {
