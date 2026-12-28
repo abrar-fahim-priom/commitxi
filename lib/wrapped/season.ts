@@ -51,22 +51,27 @@ export function season(card: Card, raw: [string, number][], year?: number) {
   const peak = dateLabel(stats.peak.date);
   const awards = cabinet(card).filter((a) => a.count >= a.goal);
   const matchCount = Math.max(...stats.weekday);
+  const tied =
+    matchCount > 0 && stats.weekday.filter((n) => n === matchCount).length > 1;
+  const contributions = (v: number) =>
+    pretty(v) + (v === 1 ? " contribution" : " contributions");
+  const activeDays =
+    pretty(stats.active) +
+    (stats.active === 1 ? " active day" : " active days");
   const title = year ? String(year) : "Last 12 months";
   const summaries = [
     "@" + card.login + " · " + range,
-    pretty(stats.total) +
-      " contributions on " +
-      pretty(stats.active) +
-      " active days.",
+    contributions(stats.total) + " on " + activeDays + ".",
     stats.total
-      ? stats.day +
-        " led the week with " +
-        pretty(matchCount) +
-        " contributions."
+      ? tied
+        ? "Top weekdays tied at " + contributions(matchCount) + " each."
+        : stats.day + " led the week with " + contributions(matchCount) + "."
       : "No matchday yet.",
-    stats.longest + " consecutive active days.",
+    stats.longest === 1
+      ? "One active day at a time."
+      : stats.longest + " consecutive active days.",
     stats.total
-      ? pretty(stats.peak.count) + " contributions on " + peak + "."
+      ? contributions(stats.peak.count) + " on " + peak + "."
       : "No peak day yet.",
     "Current " +
       card.overall +
@@ -75,18 +80,20 @@ export function season(card: Card, raw: [string, number][], year?: number) {
       " · " +
       (card.topLanguage || card.archetype) +
       ".",
-    awards.length + " career trophies.",
+    awards.length === 1
+      ? "1 career trophy."
+      : awards.length + " career trophies.",
     "@" +
       card.login +
       " · " +
       range +
       " · " +
-      pretty(stats.total) +
-      " contributions · " +
-      stats.active +
-      " active days · " +
+      contributions(stats.total) +
+      " · " +
+      activeDays +
+      " · " +
       stats.longest +
-      " day streak.",
+      "-day streak.",
   ];
   return {
     card,
@@ -96,6 +103,9 @@ export function season(card: Card, raw: [string, number][], year?: number) {
     range,
     peak,
     matchCount,
+    tied,
+    activeDays,
+    matchLabel: contributions(matchCount) + (tied ? " each" : ""),
     title,
     summaries,
   };

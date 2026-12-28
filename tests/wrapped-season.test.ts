@@ -32,6 +32,14 @@ describe("Wrapped", () => {
     expect(s.summaries[4]).toBe("No peak day yet.");
     expect(() => season(player, [])).toThrow(/No daily/);
   });
+  it("reports a tie without making the first weekday the winner", () => {
+    const s = season(player, [
+      ["2025-02-10", 1],
+      ["2025-02-11", 1],
+    ]);
+    expect(s.matchLabel).toBe("1 contribution each");
+    expect(s.summaries[2]).toContain("tied");
+  });
   it("includes all 366 days in a leap year", () => {
     const days = Array.from({ length: 366 }, (_, i): [string, number] => [
       new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10),

@@ -160,7 +160,7 @@ export function paint(
   } else if (i === 1) {
     words("You showed up.", 221, 91);
     words(n(stats.total), 436, 282, accent);
-    words("CONTRIBUTIONS", 604, 75);
+    words(stats.total === 1 ? "CONTRIBUTION" : "CONTRIBUTIONS", 604, 75);
     // The cells follow the selected calendar from left to right.
     const cols = 23;
     const rows = Math.ceil(s.calendar.length / cols);
@@ -184,10 +184,15 @@ export function paint(
         3,
       );
     });
-    pill(pretty(stats.active) + " active days", 1095, accent);
+    pill(s.activeDays, 1095, accent);
   } else if (i === 2) {
     words("YOUR MATCHDAY", 219, 85);
-    words(stats.total ? stats.day : "Off season", 376, 186, accent);
+    words(
+      s.tied ? "Level scores" : stats.total ? stats.day : "Off season",
+      376,
+      186,
+      accent,
+    );
     for (let j = 0; j < 7; j++) {
       const idx = (j + 1) % 7,
         v = stats.weekday[idx],
@@ -200,12 +205,7 @@ export function paint(
       words(stats.labels[idx].slice(0, 3), 961, 34, col, x, 75);
       if (v === s.matchCount && v > 0) football(x, 848 - h, 84);
     }
-    pill(
-      stats.total
-        ? pretty(s.matchCount) + " contributions"
-        : "Kick off your next season",
-      1098,
-    );
+    pill(stats.total ? s.matchLabel : "Kick off your next season", 1098);
   } else if (i === 3) {
     words("UNBEATEN RUN", 223, 99);
     g.save();
@@ -341,11 +341,15 @@ export function paint(
     words("SEASON XI", 318, 146);
     box(48, 439, 624, 540, night, 36);
     words(n(stats.total), 595, 194, lime, 360, 550);
-    words("CONTRIBUTIONS", 716, 56, cream);
+    words(stats.total === 1 ? "CONTRIBUTION" : "CONTRIBUTIONS", 716, 56, cream);
     [stats.active, stats.longest, stats.peak.count].forEach((v, j) => {
       words(pretty(v), 835, 92, pink, 163 + j * 197, 180);
       words(
-        ["ACTIVE DAYS", "DAY STREAK", "BEST DAY"][j],
+        [
+          stats.active === 1 ? "ACTIVE DAY" : "ACTIVE DAYS",
+          "DAY STREAK",
+          "BEST DAY",
+        ][j],
         922,
         34,
         cream,
@@ -355,7 +359,11 @@ export function paint(
     });
     football(609, 450, 154 * t);
     words(
-      stats.total ? stats.day + " was matchday." : "Ready for kickoff.",
+      s.tied
+        ? "A tie for top matchday."
+        : stats.total
+          ? stats.day + " was matchday."
+          : "Ready for kickoff.",
       1056,
       42,
       ink,
